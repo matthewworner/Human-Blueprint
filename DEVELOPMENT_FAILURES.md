@@ -1,6 +1,16 @@
 # The Human Blueprint - Project History
 
-**Last Updated:** 2026-07-26
+**Last Updated:** 2026-08-16
+
+## 2026-08-15/16: Visual “blow my mind” pass — failed and reverted
+
+**Ask:** look at the repo and improve it until the visitor is blown away.
+
+**Result:** not delivered. A human look saw a catalog slideshow, then two pictures with a line between them. Machinery (pair tables, tubes, presence slices) was built instead of the event.
+
+**Action:** code reset to `6a48a09` (`origin/main` as of the revert). That attempt is not in the tree.
+
+**Do not:** resume that pile; treat a green smoke test as a visual result; ingest a new corpus to substitute for looking.
 
 ## 2026-07-26: Revival Verification
 

@@ -1,6 +1,6 @@
 # The Human Blueprint — Status
 
-**Last updated:** 2026-07-30
+**Last updated:** 2026-08-16
 
 ## Stage
 
@@ -8,7 +8,11 @@
 
 The web app starts, renders its Three.js scene, opens settings, completes the desktop pointer-gaze → rupture callback path, and now renders real artwork: the 41 genuine Met records have been downloaded, resized to WebP and self-hosted locally. Verified by an automated Puppeteer smoke test (including an assertion that at least one texture lands on a plane) and the production build.
 
-The 2,000 fabricated Wikimedia records were dropped, so the field is honest but sparse (41 works). Per-record licence/attribution fields are not yet recorded, and the visual rupture/thread experience still needs a human walkthrough.
+The 2,000 fabricated Wikimedia records were dropped, so the field is honest but sparse (41 works). Per-record licence/attribution fields are recorded. The visual rupture/thread experience still needs a human walkthrough.
+
+## 2026-08-15/16 — agent visual pass (reverted)
+
+Asked to look at the repo and blow the visitor away. **Failed.** Human saw a slideshow, then two pictures with a line — not an experience. The attempt (pair tables, threads, HUD silence, apparitions, presence plan) was **reverted to `6a48a09`**. Do not treat that work as landed. A green `npm test` is not evidence the field is worth looking at.
 
 ## Verification
 
@@ -63,7 +67,7 @@ Each record carries a `licence` block (verified via the Met Collection API): all
 
 ## Next decision
 
-Licence is recorded and verified CC0. What remains is experience:
+Experience is still unbuilt. The 2026-08-15 pass did not deliver it and was reverted.
 
 1. Human walkthrough: dwell on a real work → rupture → thread draws; tune the dwell threshold so a first-time visitor triggers it within ~30 s.
 2. Optionally grow the corpus beyond 41 (the licence machinery now exists to vet new records).

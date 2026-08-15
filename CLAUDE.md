@@ -4,11 +4,11 @@
 
 ## Project Status
 
-**Description.** “The Human Blueprint” — a spatial computing experience revealing the pattern of human mark-making consciousness across 50,000 years. Three.js web shell with pointer-gaze, rupture and thread mechanics; the current 2,041-record artwork corpus is blocked.
+**Description.** “The Human Blueprint” — a spatial computing experience revealing the pattern of human mark-making consciousness across 50,000 years. Three.js web shell with pointer-gaze, rupture and thread mechanics. Boot and a 41-work Met corpus are verified; the visual experience is not.
 
-**Status:** 🔵 Idle · **Git:** Yes · `main` · **Last activity:** 2026-07-26 · **Priority:** 4
+**Status:** 🔵 Idle · **Git:** Yes · `main` · **Last activity:** 2026-08-16 · **Priority:** 4
 
-> ✅ **BOOT VERIFIED / ⚠️ ARTWORK CORPUS BLOCKED.** `npm test`, the production build and a real-network Puppeteer run pass for the application shell. The current dataset is predominantly generated records with unusable remote URLs, so users see coloured placeholders rather than a dependable artwork corpus. See `STATUS.md` and the corrected Fable audit.
+> ✅ **BOOT VERIFIED / ⚠️ EXPERIENCE UNBUILT.** `npm test`, the production build and a 41-work self-hosted Met corpus pass. A 2026-08-15 attempt to “blow the visitor away” **failed** (slideshow; two pictures and a line) and was **reverted** to `6a48a09`. See `STATUS.md` and `DEVELOPMENT_FAILURES.md`.
 
 **Quick start:**
 ```bash
@@ -25,4 +25,4 @@ npm run dev
 - `DEVELOPMENT_FAILURES.md` — failure history and prevention
 - `visionOS/` — native proof-of-concept stub
 
-**Next step.** Approve a small, rights-cleared and metadata-verified demo corpus; self-host resized assets and verify the first meaningful rupture connections. Do not download or present the current 2,041 records as verified artworks.
+**Next step.** Experience is unbuilt. Do not present the old 2,041 records as verified artworks. Do not revive the 2026-08-15 presence pile.
