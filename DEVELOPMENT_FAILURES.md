@@ -2,7 +2,17 @@
 
 **Last Updated:** 2026-08-16
 
-## 2026-08-15/16: Visual “blow my mind” pass — failed and reverted
+## 2026-08-16: Visual "blow my mind" pass, take two — root-caused instead of decorated
+
+**Ask:** same as 2026-08-15 below. This time, diagnosed live in a browser first instead of reading code and guessing, per the "do not" list this file already carried.
+
+**Result:** delivered, on branch `visual-pass` (not merged). Root cause of the 2026-08-15 failure was three bugs, not a lack of polish: real textures never loaded (camera started outside the LOD trigger distance), rupture "connections" were scored on data that was either random (`colors`) or blank on 83% of records (`region`), and every image was squashed into a square regardless of its real proportions. Fixed all three, added a small tone-mapping/fog pass, and added an autonomous ambient/screensaver mode that reuses the existing rupture/audio machinery on a timer instead of a gaze. Full detail and evidence in `STATUS.md`.
+
+**Bonus find:** a severe pre-existing crash in `RuptureSystem.executeRuptureByType()` (undefined `destination` reference) that froze the render loop in any session past ~4 minutes, interactive or ambient. Not caused by this pass — it lived in a rupture-type code path the ~15-second smoke test never ran long enough to exercise. Fixed; the smoke test now also covers ambient mode's entry/exit so that specific regression can't hide again.
+
+**Lesson reinforced:** the "do not treat a green smoke test as a visual result" rule from 2026-08-15 held up again here — this exact crash was invisible to `npm test` and only surfaced by actually watching the app run for several minutes in a browser.
+
+## 2026-08-15/16: Visual "blow my mind" pass — failed and reverted
 
 **Ask:** look at the repo and improve it until the visitor is blown away.
 

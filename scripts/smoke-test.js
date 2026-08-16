@@ -123,7 +123,37 @@ try {
     assert.equal(failureState.hidden, false, 'Metadata timeout hid its error message');
     assert.match(failureState.text, /Unable to Load/);
 
-    console.log('Smoke test passed: ready state, settings, rupture, texture recovery, and metadata timeout.');
+    // Ambient/screensaver mode: enters via ?ambient=1, and any input exits it cleanly.
+    const ambientPage = await browser.newPage();
+    const ambientErrors = [];
+    ambientPage.on('pageerror', (error) => ambientErrors.push(error));
+    const ambientReady = new Promise((resolve) => {
+        ambientPage.on('console', (message) => {
+            if (message.text() === 'Blueprint ready.') resolve();
+        });
+    });
+    await ambientPage.goto(`http://127.0.0.1:${address.port}/?ambient=1`, { waitUntil: 'domcontentloaded' });
+    await ambientReady;
+
+    let ambientState = null;
+    for (let i = 0; i < 60 && !ambientState?.active; i++) {
+        ambientState = await ambientPage.evaluate(() => window.__bpAmbientState?.() ?? null);
+        if (!ambientState?.active) await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert(ambientState?.active, 'Ambient mode did not activate via ?ambient=1');
+
+    await ambientPage.mouse.move(10, 10);
+    await ambientPage.mouse.move(30, 30);
+    let exitedState = { active: true };
+    for (let i = 0; i < 60 && exitedState.active !== false; i++) {
+        exitedState = await ambientPage.evaluate(() => window.__bpAmbientState?.() ?? null);
+        if (exitedState?.active !== false) await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.equal(exitedState?.active, false, 'Ambient mode did not exit on input');
+    assert.deepEqual(ambientErrors, []);
+    await ambientPage.close();
+
+    console.log('Smoke test passed: ready state, settings, rupture, texture recovery, metadata timeout, and ambient mode.');
 } finally {
     await browser?.close();
     await server.close();

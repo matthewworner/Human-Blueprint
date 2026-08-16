@@ -116,6 +116,21 @@
             margin-top: var(--spacing-xs);
         }
 
+        /* Ambient/screensaver mode: fade the chrome, leave the canvas and the
+           tooltip (reused for ambient title reveals) untouched. */
+        #info,
+        #settings-toggle,
+        #xr-button {
+            transition: opacity var(--duration-slow) var(--ease-out);
+        }
+
+        body.ambient #info,
+        body.ambient #settings-toggle,
+        body.ambient #xr-button {
+            opacity: 0;
+            pointer-events: none;
+        }
+
         #xr-button {
             position: fixed;
             bottom: var(--spacing-lg);
@@ -268,6 +283,12 @@
         #tooltip-meta {
             color: var(--color-gray);
             font-size: 13px;
+        }
+
+        #tooltip-detail {
+            color: var(--color-gray);
+            font-size: 12px;
+            margin-top: 2px;
         }
 
         #tooltip-era {
@@ -502,6 +523,7 @@
     <div id="tooltip">
         <div id="tooltip-title"></div>
         <div id="tooltip-meta"></div>
+        <div id="tooltip-detail"></div>
         <div id="tooltip-era"></div>
     </div>
     <button id="xr-button" disabled aria-label="Enter virtual reality">VR</button>

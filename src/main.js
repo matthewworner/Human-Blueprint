@@ -10,6 +10,9 @@ import { UserPathTracker } from './core/UserPathTracker.js';
 import { UserPathVisualizer } from './core/UserPathVisualizer.js';
 import { HapticFeedback, hapticFeedback } from './core/HapticFeedback.js';
 import { DwellProgressIndicator } from './core/DwellProgressIndicator.js';
+import { AmbientDirector } from './core/AmbientDirector.js';
+
+const AMBIENT_IDLE_MS = 60000;
 
 class HumanBlueprint {
     constructor() {
@@ -34,6 +37,9 @@ class HumanBlueprint {
         // Dwell progress indicator
         this.dwellIndicator = null;
 
+        // Ambient/screensaver director
+        this.ambientDirector = null;
+
         this.init().catch((error) => {
             console.error('Failed to initialize The Human Blueprint:', error);
             const loading = document.getElementById('loading');
@@ -55,7 +61,9 @@ class HumanBlueprint {
 
         // Initialize core systems
         this.sceneManager = new SceneManager(document.getElementById('canvas-container'));
-        this.imageLoader = new ImageLoader();
+        // Corpus is 41 self-hosted files (~2.2MB total) — small enough to load
+        // eagerly during the loading screen rather than gating on camera proximity.
+        this.imageLoader = new ImageLoader({ lazyLoad: false });
         this.arrangement = new ArrangementAlgorithm();
 
         // Optional systems (for full experience)
@@ -121,6 +129,9 @@ class HumanBlueprint {
         // Set up settings panel
         this.setupSettingsPanel();
 
+        // Set up ambient/screensaver mode (idle timeout + ?ambient=1)
+        this.setupAmbientMode();
+
         // Hide loading screen
         document.getElementById('loading').classList.add('hidden');
 
@@ -130,6 +141,11 @@ class HumanBlueprint {
         if (typeof window !== 'undefined') {
             window.__bpPointAtArtwork = () => this.sceneManager?.pointAtNearestArtwork?.() ?? null;
             window.__bpLoadedTextureCount = () => this.sceneManager?.loadedTextureCount?.() ?? 0;
+            window.__bpAmbientState = () => ({
+                active: this.ambientDirector?.active ?? null,
+                autoRotate: this.sceneManager?.controls?.autoRotate ?? null,
+                currentId: this.ambientDirector?.current?.userData?.imageData?.id ?? null
+            });
         }
 
         // Set up page unload cleanup
@@ -295,6 +311,7 @@ class HumanBlueprint {
         const tooltip = document.getElementById('tooltip');
         const tooltipTitle = document.getElementById('tooltip-title');
         const tooltipMeta = document.getElementById('tooltip-meta');
+        const tooltipDetail = document.getElementById('tooltip-detail');
         const tooltipEra = document.getElementById('tooltip-era');
 
         // Track current hovered image
@@ -321,9 +338,15 @@ class HumanBlueprint {
                 const date = imageData?.metadata?.date || '';
                 const era = imageData?.era;
                 const credit = imageData?.licence?.credit || '';
+                const culture = imageData?.metadata?.culture || '';
+                const medium = imageData?.metadata?.medium || '';
 
                 tooltipTitle.textContent = title;
                 tooltipMeta.textContent = [artist, date].filter(Boolean).join(' · ') || 'Artwork';
+
+                const detail = [culture, medium].filter(Boolean).join(' · ');
+                tooltipDetail.textContent = detail;
+                tooltipDetail.style.display = detail ? '' : 'none';
 
                 // Format era, and show rights/attribution when we have it.
                 const eraStr = era ? (era < 0 ? `${Math.abs(era)} BCE` : `${era} CE`) : '';
@@ -345,6 +368,47 @@ class HumanBlueprint {
                 }, 200);
             }
         };
+    }
+
+    setupAmbientMode() {
+        this.ambientDirector = new AmbientDirector({
+            sceneManager: this.sceneManager,
+            ruptureSystem: this.ruptureSystem,
+            imageObjects: this.imageObjects,
+            onFocus: (imageData) => this.onImageHover?.(imageData?.id, imageData),
+            onUnfocus: (imageId) => this.onImageLeave?.(imageId)
+        });
+
+        const enterAmbient = () => {
+            document.body.classList.add('ambient');
+            this.ambientDirector.start();
+        };
+
+        const exitAmbient = () => {
+            document.body.classList.remove('ambient');
+            this.ambientDirector.stop();
+        };
+
+        let idleTimer = null;
+        const resetIdleTimer = () => {
+            if (this.ambientDirector.active) {
+                exitAmbient();
+            }
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(enterAmbient, AMBIENT_IDLE_MS);
+        };
+
+        ['mousemove', 'keydown', 'touchstart', 'click'].forEach((evt) => {
+            document.addEventListener(evt, resetIdleTimer);
+        });
+        resetIdleTimer();
+
+        // ?ambient=1 skips the idle wait — useful for testing/demoing, and
+        // doubles as the URL a future screensaver wrapper would point at.
+        if (new URLSearchParams(window.location.search).get('ambient') === '1') {
+            clearTimeout(idleTimer);
+            enterAmbient();
+        }
     }
 
     setupSettingsPanel() {
@@ -534,7 +598,10 @@ class HumanBlueprint {
         if (this.ruptureSystem) {
             this.ruptureSystem.onRupture = (sourceImage, destination, ruptureType) => {
                 this.handleRupture(sourceImage, destination);
-                
+
+                // Let the ambient director know its rupture resolved to this destination
+                this.ambientDirector?.notifyRuptureResolved(destination);
+
                 // Record rupture in user path
                 if (this.userPathTracker && sourceImage && destination) {
                     const fromId = sourceImage.userData?.imageData?.id;
@@ -647,8 +714,8 @@ class HumanBlueprint {
         }
 
         // Update systems that need to run in XR mode
-        // Update gaze tracking with image objects - if available
-        if (this.gazeTracker && this.imageObjects.length > 0) {
+        // Update gaze tracking with image objects - if available (paused during ambient mode)
+        if (this.gazeTracker && this.imageObjects.length > 0 && !this.ambientDirector?.active) {
             this.gazeTracker.detectGaze(this.imageObjects);
         }
 
@@ -760,8 +827,8 @@ class HumanBlueprint {
             this.gazeTracker.updateDeviceType();
         }
 
-        // Update gaze tracking with image objects - if available
-        if (this.gazeTracker && this.imageObjects.length > 0) {
+        // Update gaze tracking with image objects - if available (paused during ambient mode)
+        if (this.gazeTracker && this.imageObjects.length > 0 && !this.ambientDirector?.active) {
             this.gazeTracker.detectGaze(this.imageObjects);
         }
 

@@ -10,6 +10,8 @@ export class SceneManager {
         // Scene setup
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x000000);
+        // Depth cueing in the black void — distant work fades instead of just popping in.
+        this.scene.fog = new THREE.FogExp2(0x000000, 0.015);
 
         // Camera - positioned to view flat collage from front
         this.camera = new THREE.PerspectiveCamera(
@@ -28,6 +30,10 @@ export class SceneManager {
         });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        // Filmic rolloff so bloom highlights compress instead of clipping to white.
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.1;
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
         // Enable WebXR
         this.renderer.xr.enabled = true;
@@ -337,12 +343,21 @@ export class SceneManager {
             pos = { x: 0, y: 0, z: 0 };
         }
 
-        // Create plane geometry - smaller for collage effect, maintain aspect ratio
-        // Use 1.0x1.0 for square-ish images, or adjust based on image aspect
-        const geometry = new THREE.PlaneGeometry(1.0, 1.0);
-
-        // Start without remote textures; the LOD queue fills them in after first render.
+        // Texture is already resolved by ImageLoader (eager load) when present.
         const texture = imageData.texture || null;
+
+        // Size the plane to the real image's aspect ratio (long edge = 1 unit),
+        // falling back to square only while a texture hasn't loaded/failed.
+        let width = 1.0, height = 1.0;
+        if (texture?.image?.width && texture?.image?.height) {
+            const aspect = texture.image.width / texture.image.height;
+            if (aspect >= 1) {
+                height = 1.0 / aspect;
+            } else {
+                width = aspect;
+            }
+        }
+        const geometry = new THREE.PlaneGeometry(width, height);
 
         const material = new THREE.MeshStandardMaterial({
             map: texture,

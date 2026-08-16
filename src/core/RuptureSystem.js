@@ -484,7 +484,7 @@ export class RuptureSystem {
         this.storeOriginalProperties();
 
         // Apply type-specific rupture effects
-        this.applyRuptureEffects(ruptureType, params);
+        this.applyRuptureEffects(destination, ruptureType, params);
 
         // Move camera with type-specific easing
         this.moveCameraForRuptureType(destination, ruptureType, params);
@@ -498,7 +498,7 @@ export class RuptureSystem {
     /**
      * Apply rupture effects based on type
      */
-    applyRuptureEffects(ruptureType, params) {
+    applyRuptureEffects(destination, ruptureType, params) {
         // Trigger visual rupture effects
         this.triggerVisualRupture();
 
@@ -706,42 +706,27 @@ export class RuptureSystem {
         
         // Find images that are:
         // 1. Different era/region (distant in time/space)
-        // 2. Similar color/type (connected by visual similarity)
+        // 2. Visually similar (real feature-vector cosine similarity, not
+        //    the era/type/color tags — those are unreliable: colors is
+        //    randomly generated per record and region is "Unknown" on most)
         const candidates = allImages.map(imageObj => {
             const imageData = imageObj.userData.imageData;
-            
+
             // Check if different era/region
             const differentEra = imageData.era !== sourceData.era;
             const differentRegion = imageData.region !== sourceData.region;
             const isDistant = differentEra || differentRegion;
-            
+
             if (!isDistant) {
                 return { imageObj, score: 0 };
             }
-            
-            // Calculate similarity score based on color and type
-            let similarityScore = 0;
-            
-            // Type similarity (exact match = high score)
-            if (imageData.type === sourceData.type) {
-                similarityScore += 0.5;
-            }
-            
-            // Color similarity (check if any colors match)
-            if (sourceData.colors && imageData.colors) {
-                const sourceColors = Array.isArray(sourceData.colors) ? sourceData.colors : [];
-                const imageColors = Array.isArray(imageData.colors) ? imageData.colors : [];
-                
-                const matchingColors = sourceColors.filter(c => imageColors.includes(c));
-                if (matchingColors.length > 0) {
-                    similarityScore += 0.3 * (matchingColors.length / Math.max(sourceColors.length, imageColors.length));
-                }
-            }
-            
-            return { imageObj, score: similarityScore };
+
+            const score = this.cosineSimilarity(sourceData.featureVector, imageData.featureVector);
+
+            return { imageObj, score };
         });
-        
-        // Filter out zero-score candidates and sort by score
+
+        // Filter out non-positive-similarity candidates and sort by score
         const validCandidates = candidates
             .filter(c => c.score > 0)
             .sort((a, b) => b.score - a.score);
@@ -770,7 +755,27 @@ export class RuptureSystem {
             return allImages[randomIndex];
         }
     }
-    
+
+    /**
+     * Cosine similarity between two CLIP-style feature vectors.
+     * Returns 0 (no connection) if either vector is missing/mismatched.
+     */
+    cosineSimilarity(vecA, vecB) {
+        if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length !== vecB.length) return 0;
+
+        let dotProduct = 0, normA = 0, normB = 0;
+        for (let i = 0; i < vecA.length; i++) {
+            dotProduct += vecA[i] * vecB[i];
+            normA += vecA[i] * vecA[i];
+            normB += vecB[i] * vecB[i];
+        }
+        normA = Math.sqrt(normA);
+        normB = Math.sqrt(normB);
+        if (normA === 0 || normB === 0) return 0;
+
+        return dotProduct / (normA * normB);
+    }
+
     executeRupture(sourceImage, destination, ruptureType = RuptureSystem.RUPTURE_TYPES.DWELLING) {
         const params = this.transitionParams[ruptureType] || this.transitionParams[RuptureSystem.RUPTURE_TYPES.DWELLING];
 
