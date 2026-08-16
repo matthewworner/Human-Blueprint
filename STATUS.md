@@ -23,6 +23,12 @@ The human walkthrough this file has been asking for since 2026-07-26 has now hap
 
 **Verification:** manual, in a live browser (not just tests, per the standing rule above) — first-frame screenshot, multiple tooltip reads, 4+ full rupture cycles watched to completion with an installed `window.onerror` listener, ambient-mode entry/exit state-checked directly via debug hook, a manual orbit-drag to check fog/tone-mapping, and an audio technical check (no console errors/warnings after the first-interaction audio unlock; **subjective loudness/quality was not assessed — needs a human ear**, not a browser automation tool). `npm run build` and `npm test` both green; `npm test` now also covers ambient mode entering via `?ambient=1` and exiting on input.
 
+**Follow-up same day:** the creator tried `localhost` directly and saw only static rectangles — no connections, no movement. Two real, distinct causes, found by reading the actual gaze code rather than re-guessing:
+- `GazeTracker.detectGaze()` reset the entire dwell timer to zero the instant the raycast missed the current target for even one frame — and targets were often 6-15px on screen, well within normal mouse/trackpad jitter. Added a 400ms grace period before a lost hit actually ends the gaze; a target re-acquired within that window resumes the same dwell instead of restarting it.
+- Default camera sat at `z=50` viewing a corpus whose positions span roughly ±20 units, so every image rendered as a ~6px speck regardless of the fix above. Moved to `z=28` (~1.8x larger on screen) — still shows the whole field, each work now actually reads as a picture.
+
+Both are on `visual-pass`. `npm run build` / `npm test` still green.
+
 **Known limitations, not addressed this pass (deliberately out of scope):**
 - The 41-work corpus itself is skewed (13/41 share the exact same `era: -10000` "Rock Art" catalog entry; an 8,300-year gap; nothing after 1906; 59% of titles contain the word "Rock") — real content-depth limitation, not a code problem. Per this file's own standing rule, not treating corpus work as a substitute for the fix above.
 - Freshly noticed during verification: several records store *century* number as if it were a year in `era` (e.g. `era: 20` for a 20th-century object), which the tooltip then displays as "20 CE" — a pre-existing data quality bug in the ingest pipeline, not touched here.

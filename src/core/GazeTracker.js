@@ -25,6 +25,12 @@ export class GazeTracker {
         this.lastGazeTime = null;
         this.lastTargetChangeTime = null;
 
+        // On-screen targets are small; raw mouse/hand jitter briefly missing
+        // the raycast shouldn't zero out an otherwise-real dwell. Grace
+        // period before a lost hit actually ends the gaze.
+        this.lostTargetSince = null;
+        this.gazeLossGraceMs = 400;
+
         // Pattern detection
         this.viewedImages = new Set(); // Track which images have been viewed
         this.gazeHistory = []; // Track recent gaze positions for pattern detection
@@ -444,33 +450,54 @@ export class GazeTracker {
         }
         
         // Handle gaze state changes
-        if (target !== this.currentTarget) {
-            // Target changed
+        if (!target && this.currentTarget) {
+            // Raycast momentarily hit nothing. On-screen targets are small
+            // (often under 15px), so tolerate a brief grace period before
+            // actually ending the gaze rather than resetting on one missed
+            // frame of natural mouse/hand jitter.
+            if (!this.lostTargetSince) {
+                this.lostTargetSince = now;
+            } else if (now - this.lostTargetSince >= this.gazeLossGraceMs) {
+                const previousImageId = this.currentImageId;
+                const dwellDuration = this.dwellStartTime ? this.lostTargetSince - this.dwellStartTime : 0;
+
+                this.emitGazeEnd(previousImageId, dwellDuration);
+
+                this.currentTarget = null;
+                this.currentImageId = null;
+                this.dwellStartTime = null;
+                this.lastDwellReportTime = null;
+                this.lostTargetSince = null;
+            }
+            // else: still within the grace window - keep the existing dwell alive.
+        } else if (target !== this.currentTarget) {
+            // Target changed to a different real object
+            this.lostTargetSince = null;
             const previousImageId = this.currentImageId;
-            
+
             // End gaze on previous target
             if (this.currentTarget && previousImageId) {
                 const dwellDuration = this.dwellStartTime ? now - this.dwellStartTime : 0;
                 this.emitGazeEnd(previousImageId, dwellDuration);
             }
-            
+
             // Start gaze on new target
             this.currentTarget = target;
             this.currentImageId = imageId;
             this.dwellStartTime = now;
             this.lastGazeTime = now;
             this.lastDwellReportTime = now;
-            
+
             if (imageId) {
                 // Check if this is a returning gaze
                 const isReturning = this.viewedImages.has(imageId);
-                
+
                 // Add to viewed images
                 this.viewedImages.add(imageId);
-                
+
                 // Emit gaze start
                 this.emitGazeStart(imageId);
-                
+
                 // Detect pattern
                 if (isReturning) {
                     this.emitGazePattern('returning');
@@ -480,36 +507,26 @@ export class GazeTracker {
                         this.emitGazePattern('scanning');
                     }
                 }
-                
+
                 this.lastTargetChangeTime = now;
             }
         } else if (this.currentTarget && imageId) {
             // Same target - update dwell time
+            this.lostTargetSince = null;
             const dwellDuration = now - this.dwellStartTime;
-            
+
             // Emit periodic dwell updates
             if (!this.lastDwellReportTime || (now - this.lastDwellReportTime) >= this.dwellReportInterval) {
                 this.emitGazeDwell(imageId, dwellDuration);
                 this.lastDwellReportTime = now;
             }
-            
+
             // Detect dwelling pattern (staying on one target)
             if (dwellDuration >= this.dwellingThreshold) {
                 this.emitGazePattern('dwelling');
             }
-            
+
             this.lastGazeTime = now;
-        } else if (this.currentTarget && !target) {
-            // Looked away from current target
-            const previousImageId = this.currentImageId;
-            const dwellDuration = this.dwellStartTime ? now - this.dwellStartTime : 0;
-            
-            this.emitGazeEnd(previousImageId, dwellDuration);
-            
-            this.currentTarget = null;
-            this.currentImageId = null;
-            this.dwellStartTime = null;
-            this.lastDwellReportTime = null;
         }
         
         // Update gaze history for pattern detection
@@ -600,6 +617,7 @@ export class GazeTracker {
         this.currentImageId = null;
         this.dwellStartTime = null;
         this.lastDwellReportTime = null;
+        this.lostTargetSince = null;
     }
 
     /**

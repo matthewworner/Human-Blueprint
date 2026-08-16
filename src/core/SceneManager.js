@@ -20,7 +20,10 @@ export class SceneManager {
             0.1,
             10000
         );
-        this.camera.position.set(0, 0, 50); // Further back to see 3D arrangement
+        // Corpus spans roughly ±20 units; z=50 left every ~1-unit image plane
+        // as a ~6px speck on screen. Closer default so artwork actually reads
+        // as artwork on first load, not scattered confetti.
+        this.camera.position.set(0, 0, 28);
         this.camera.lookAt(0, 0, 0); // Look at center
 
         // Renderer with WebXR support
