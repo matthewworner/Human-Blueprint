@@ -12,6 +12,10 @@
 
 **Lesson reinforced:** the "do not treat a green smoke test as a visual result" rule from 2026-08-15 held up again here — this exact crash was invisible to `npm test` and only surfaced by actually watching the app run for several minutes in a browser.
 
+**Same-day follow-up:** the creator tried `localhost` right after and saw only static rectangles — no connections, no movement. The mechanism above was real but two separate bugs made it nearly untriggerable by an actual human: `GazeTracker.detectGaze()` reset the whole dwell timer on a single missed raycast frame, and on-screen targets were often 6-15px — well inside normal mouse jitter — so holding a dwell was much harder than the earlier scripted verification (a perfectly static coordinate) had made it look. Added a 400ms grace period before a lost hit ends the gaze, and pulled the default camera in from z=50 to z=28 so each work reads as an actual picture instead of a speck. Also on `visual-pass`; see `STATUS.md` for detail.
+
+**Lesson reinforced again:** automated verification with a scripted, perfectly-still coordinate is not the same as verifying the thing a real hand can actually do. The gap between "the mechanism works when I drive it precisely" and "a person can trigger it" was invisible until the creator just looked at it themselves.
+
 ## 2026-08-15/16: Visual "blow my mind" pass — failed and reverted
 
 **Ask:** look at the repo and improve it until the visitor is blown away.
