@@ -26,50 +26,143 @@ const sharp = require('sharp');
 const CACHE = '.cache/corpus';
 const OUT_JSON = 'public/corpus.json';
 const OUT_ART = 'public/art';
-const UA = 'human-blueprint-corpus/1.0 (open-source art project)';
+const UA = 'human-blueprint-corpus/1.0 (https://github.com/matthewworner/Human-Blueprint)';
 const PER_MOTIF = 24;
 
-// label: what visitors see. prompts: what CLIP scores against. queries: museum keyword search.
+// label: what visitors see. prompts: what CLIP scores against. queries: archive keyword search.
 const MOTIFS = [
-    { id: 'hand', label: 'Hands', prompts: ['a human hand', 'a handprint', 'an open palm hand gesture', 'a hand stencil on a cave wall'], queries: ['hand', 'hands', 'handprint', 'hand amulet', 'votive hand'] },
-    { id: 'spiral', label: 'Spirals', prompts: ['a spiral', 'a spiral pattern', 'swirling spiral scrolls', 'spirals carved in stone'], queries: ['spiral', 'spirals', 'scroll pattern', 'spiral ornament'] },
-    { id: 'eye', label: 'Eyes', prompts: ['a large staring eye', 'an eye symbol', 'eyes', 'an eye amulet'], queries: ['eye', 'eyes', 'eye idol', 'wedjat', 'eye of horus', 'eye bead', 'eye cup'] },
-    { id: 'face', label: 'Faces', prompts: ['a mask', 'a stylized human face', 'a face looking straight ahead'], queries: ['mask', 'face', 'head'] },
-    { id: 'figure', label: 'Figures', prompts: ['a standing human figure', 'a small figurine of a person', 'a stick figure', 'a small prehistoric figurine of a woman'], queries: ['figurine', 'standing figure', 'idol'] },
+    { id: 'hand', label: 'Hands', prompts: ['a human hand', 'a handprint', 'an open palm hand gesture', 'a hand stencil on a cave wall', 'a painted or raised hand sign'], queries: ['hand', 'hands', 'handprint', 'hand amulet', 'votive hand'] },
+    { id: 'spiral', label: 'Spirals', prompts: ['a spiral', 'a spiral pattern', 'swirling spiral scrolls', 'spirals carved in stone', 'a spiral vortex or coil'], queries: ['spiral', 'spirals', 'scroll pattern', 'spiral ornament'] },
+    { id: 'eye', label: 'Eyes', prompts: ['a large staring eye', 'an eye symbol', 'eyes', 'an eye amulet', 'an anatomical or optical diagram of an eye'], queries: ['eye', 'eyes', 'eye idol', 'wedjat', 'eye of horus', 'eye bead', 'eye cup'] },
+    { id: 'face', label: 'Faces', prompts: ['a mask', 'a stylized human face', 'a face looking straight ahead', 'a carved face or mural portrait'], queries: ['mask', 'face', 'head'] },
+    { id: 'figure', label: 'Figures', prompts: ['a standing human figure', 'a small figurine of a person', 'a stick figure', 'a prehistoric figurine or rock painting of a person'], queries: ['figurine', 'standing figure', 'idol'] },
     { id: 'mother', label: 'Mother & child', prompts: ['a mother holding a child', 'a woman holding a baby'], queries: ['mother and child', 'madonna and child', 'nursing'] },
     { id: 'horse', label: 'Horses', prompts: ['a horse', 'a horse and rider', 'a prehistoric cave painting of a horse'], queries: ['horse', 'horseman', 'rider'] },
-    { id: 'bird', label: 'Birds', prompts: ['a bird', 'a bird with wings'], queries: ['bird', 'owl', 'eagle', 'heron', 'crane', 'peacock', 'falcon'] },
-    { id: 'serpent', label: 'Serpents', prompts: ['a snake', 'a coiled serpent', 'a dragon'], queries: ['snake', 'serpent', 'dragon', 'cobra', 'uraeus', 'naga', 'feathered serpent'] },
-    { id: 'fish', label: 'Fish', prompts: ['a fish', 'fish swimming'], queries: ['fish', 'carp'] },
-    { id: 'tree', label: 'Trees', prompts: ['a tree', 'a tree of life', 'a flowering tree'], queries: ['tree', 'tree of life'] },
-    { id: 'wave', label: 'Waves', prompts: ['ocean waves', 'stylized water waves'], queries: ['wave', 'waves', 'wave pattern', 'sea', 'surf'] },
-    { id: 'writing', label: 'Writing', prompts: ['writing', 'an ancient inscription carved in script', 'calligraphy'], queries: ['calligraphy', 'inscription', 'cuneiform'] }
+    { id: 'bird', label: 'Birds', prompts: ['a bird', 'a bird with wings', 'a bird symbol or carving'], queries: ['bird', 'owl', 'eagle', 'heron', 'crane', 'peacock', 'falcon'] },
+    { id: 'serpent', label: 'Serpents', prompts: ['a snake', 'a coiled serpent', 'a dragon', 'a feathered serpent'], queries: ['snake', 'serpent', 'dragon', 'cobra', 'uraeus', 'naga', 'feathered serpent'] },
+    { id: 'fish', label: 'Fish', prompts: ['a fish', 'fish swimming', 'a fish banner or mural'], queries: ['fish', 'carp'] },
+    { id: 'tree', label: 'Trees', prompts: ['a tree', 'a tree of life', 'a flowering tree', 'a branching tree diagram'], queries: ['tree', 'tree of life'] },
+    { id: 'wave', label: 'Waves', prompts: ['ocean waves', 'stylized water waves', 'a wave pattern or crest', 'a wave diagram or warning sign'], queries: ['wave', 'waves', 'wave pattern', 'sea', 'surf'] },
+    { id: 'writing', label: 'Writing', prompts: ['writing', 'an ancient inscription carved in script', 'calligraphy', 'neon lettering or street script', 'coded symbols or tactile script'], queries: ['calligraphy', 'inscription', 'cuneiform'] },
+    { id: 'sun', label: 'Suns & circles', prompts: ['a sun symbol with rays', 'a solar disc', 'concentric circles', 'a mandala or cosmic wheel', 'an astrolabe or sunburst'], queries: ['sun', 'sunburst', 'solar', 'mandala', 'sundial', 'astrolabe'] }
 ];
-// Things museum search returns that are not the mark itself.
-const NEGATIVES = ['a blank sheet of paper', 'a plain undecorated vessel', 'a photograph of a building', 'a piece of furniture', 'a fragment of plain cloth', 'a page of printed text', 'a coin', 'a ruler and a color chart', 'a postage stamp', 'a bison or a bull', 'a map or a diagram'];
+// Genuine non-mark clutter to reject (without discarding diagrams, coins, signs or inscriptions).
+const NEGATIVES = ['a blank sheet of paper', 'a plain undecorated vessel', 'a piece of furniture', 'a fragment of plain cloth', 'a ruler and a color chart', 'a bison or a bull'];
 // Broad deep-time searches (Met only): CLIP decides which mark, if any, each result shows.
 const DEEP_QUERIES = ['neolithic', 'predynastic', 'cycladic', 'chalcolithic', 'bronze age', 'amulet'];
+
+// Wellcome Collection (UK) searches for global scientific, medical, cosmological, botanical and folk visual culture.
+const WELLCOME_QUERIES = [
+    ['sun', 'mandala'], ['sun', 'zodiac'], ['sun', 'astrology'],
+    ['hand', 'palmistry'], ['hand', 'anatomy hand'],
+    ['eye', 'eye optics'], ['eye', 'eye anatomy'],
+    ['serpent', 'serpent'], ['serpent', 'ouroboros'],
+    ['tree', 'botanical tree'], ['tree', 'tree of life'],
+    ['wave', 'ocean wave'], ['spiral', 'spiral'],
+    ['writing', 'calligraphy'], ['mother', 'mother child'],
+    ['bird', 'bird'], ['fish', 'fish'], ['horse', 'horse'], ['face', 'mask']
+];
+
+// Curated global anchors on Wikimedia Commons: spans 73,000 BCE to the 2020s across every inhabited
+// continent and beyond fine-art museums (rock art, living folk traditions, scientific drawings, transit/ISO
+// pictograms, neon, street murals, space plaques). Licences (PD, CC0, CC-BY, CC-BY-SA) are verified live per file.
+const GLOBAL_ANCHORS = [
+    // --- Hands ---
+    { motif: 'hand', file: 'File:Hand print paintings in Pettakere Cave, Maros.jpg', title: 'Leang Pettakere hand stencils', date: 'c. 38,000 BCE', year: -38000, culture: 'Maros-Pangkep, Sulawesi, Indonesia', medium: 'Red ochre stencil on cave wall' },
+    { motif: 'hand', file: 'File:Pioneer10-plaque.jpg', title: 'Pioneer 10 plaque', date: '1972', year: 1972, culture: 'International / Interstellar (NASA)', medium: 'Engraved gold-anodized aluminum' },
+    { motif: 'hand', file: 'File:Henna Hand - മൈലാഞ്ചി കൈ.jpg', title: 'Mehndi (henna) hand', date: '2014', year: 2014, culture: 'Kerala, India', medium: 'Henna paste on skin' },
+    { motif: 'hand', file: 'File:White handprint on a concrete wall.jpg', title: 'Handprint on concrete wall', date: '2019', year: 2019, culture: 'Contemporary street mark', medium: 'White paint on concrete' },
+    // --- Spirals ---
+    { motif: 'spiral', file: 'File:Δίσκος της Φαιστού πλευρά Α 6380.JPG', title: 'Phaistos Disc', date: 'c. 1700 BCE', year: -1700, culture: 'Minoan, Crete, Greece', medium: 'Stamped fired clay' },
+    { motif: 'spiral', file: 'File:Leonardo da Vinci - RCIN 912380, A deluge c.1517-18.jpg', title: 'A Deluge (vortex study)', artist: 'Leonardo da Vinci', date: 'c. 1517–18', year: 1517, culture: 'Italy', medium: 'Black chalk and ink on paper' },
+    { motif: 'spiral', file: 'File:Overmantel (AM 2006.30.1).jpg', title: 'Carved koru overmantel', artist: 'Tene Waitere', date: 'c. 1900', year: 1900, culture: 'Ngāti Tarāwhai, Aotearoa New Zealand', medium: 'Carved wood (whakairo)' },
+    { motif: 'spiral', file: 'File:Haeckel Prosobranchia.jpg', title: 'Prosobranchia (Kunstformen der Natur)', artist: 'Ernst Haeckel', date: '1904', year: 1904, culture: 'Germany', medium: 'Lithographic plate' },
+    { motif: 'spiral', file: 'File:Spiral Jetty Smithson Laramee.jpg', title: 'Spiral Jetty', artist: 'Robert Smithson', date: '1970', year: 1970, culture: 'Great Salt Lake, Utah', medium: 'Basalt rock, earth and salt crystals' },
+    { motif: 'spiral', file: 'File:Kolam Pongal 1stMain Uthandi Jan23 A7C 04891.jpg', title: 'Pongal Kolam threshold drawing', date: '2023', year: 2023, culture: 'Tamil Nadu, India', medium: 'Rice flour drawn by hand on earth' },
+    // --- Eyes ---
+    { motif: 'eye', file: 'File:20110725 Budha eyes closeup Bodhnath Stupa Kathmandu Nepal.jpg', title: 'Eyes of Boudhanath Stupa', date: 'c. 14th century (repainted)', year: 1350, culture: 'Kathmandu, Nepal', medium: 'Mineral pigment on lime plaster' },
+    { motif: 'eye', file: 'File:Turecko Nazar amulet (01).jpg', title: 'Nazar (blue eye amulet)', date: '2018', year: 2018, culture: 'Turkey / Eastern Mediterranean', medium: 'Handmade cobalt glass' },
+    // --- Faces ---
+    { motif: 'face', file: 'File:La Calavera Catrina J Guadalupe Posada.jpg', title: 'La Calavera Catrina', artist: 'José Guadalupe Posada', date: 'c. 1910', year: 1910, culture: 'Mexico', medium: 'Zinc etching broadside' },
+    { motif: 'face', file: 'File:Harold-Meriton-Taylor-1960s-Carved-Maori-Koruru-Mask-Plaque.png', title: 'Carved Māori koruru mask', date: 'c. 1960', year: 1960, culture: 'Aotearoa New Zealand', medium: 'Carved wood and pāua shell' },
+    { motif: 'face', file: 'File:Mural Face Your Fear sobre Av. México.jpg', title: 'Street mural, Avenida México', date: '2018', year: 2018, culture: 'Mexico', medium: 'Spray paint and acrylic on concrete' },
+    { motif: 'face', file: 'File:Street art of a woman\'s face on concrete block.jpg', title: 'Woman\'s face on concrete block', date: '2021', year: 2021, culture: 'Bangladesh', medium: 'Paint on concrete block' },
+    // --- Figures ---
+    { motif: 'figure', file: 'File:Running Horned Woman, 6,000–4,000 B.C.E., pigment on rock, Tassili n’Ajjer, Algeria.jpg', title: 'Running Horned Woman', date: 'c. 5000 BCE', year: -5000, culture: 'Tassili n\'Ajjer, Algeria', medium: 'Mineral pigment on sandstone' },
+    { motif: 'figure', file: 'File:Rock painting, Bhimbetka, Raisen district, Madhya Pradesh, India.jpg', title: 'Bhimbetka rock shelter figures', date: 'c. 5000 BCE', year: -5000, culture: 'Madhya Pradesh, India', medium: 'Red and white ochre on rock' },
+    { motif: 'figure', file: 'File:ELANDS - Human and animal figures in San rock art at Eland Cave, South Africa, 2017.jpg', title: 'San rock art, Eland Cave', date: 'c. 1000 BCE', year: -1000, culture: 'Drakensberg, South Africa', medium: 'Ochre and charcoal on sandstone' },
+    { motif: 'figure', file: 'File:Líneas de Nazca, Nazca, Perú, 2015-07-29, DD 46.JPG', title: 'Nazca geoglyph ("The Astronaut")', date: 'c. 200 BCE', year: -200, culture: 'Nazca, Peru', medium: 'Desert stone cleared to subsoil' },
+    { motif: 'figure', file: 'File:Arecibo message.svg', title: 'Arecibo interstellar radio message', artist: 'Frank Drake & Carl Sagan', date: '1974', year: 1974, culture: 'Arecibo, Puerto Rico / International', medium: '1,679-bit binary radio transmission diagram' },
+    // --- Mother & child ---
+    { motif: 'mother', file: 'File:Isis nursing Horus MET 17.190.1641 front.jpg', title: 'Isis nursing Horus', date: 'c. 600 BCE', year: -600, culture: 'Late Period Egypt', medium: 'Copper alloy sculpture' },
+    { motif: 'mother', file: 'File:Lange-MigrantMother02.jpg', title: 'Migrant Mother', artist: 'Dorothea Lange', date: '1936', year: 1936, culture: 'California, United States', medium: 'Documentary silver gelatin negative' },
+    { motif: 'mother', file: 'File:Mother and Child (Vivot) on display in Westmount, Sep 01 2022.jpg', title: 'Mother and Child', artist: 'Lea Vivot', date: '1986', year: 1986, culture: 'Canada', medium: 'Cast bronze public sculpture' },
+    // --- Horses ---
+    { motif: 'horse', file: 'File:White horse from air.jpg', title: 'Uffington White Horse', date: 'c. 1000 BCE', year: -1000, culture: 'Oxfordshire, England', medium: 'Chalk-filled trenches cut into hillside' },
+    { motif: 'horse', file: 'File:The Horse in Motion.jpg', title: 'The Horse in Motion', artist: 'Eadweard Muybridge', date: '1878', year: 1878, culture: 'England / United States', medium: 'Chronophotograph sequence' },
+    { motif: 'horse', file: 'File:Rampant Horse Street - The City of Stories (mural) - geograph.org.uk - 5823066.jpg', title: 'Rampant Horse Street mural', date: '2018', year: 2018, culture: 'Norwich, England', medium: 'Street mural paint on brick' },
+    // --- Birds ---
+    { motif: 'bird', file: 'File:Líneas de Nazca, Nazca, Perú, 2015-07-29, DD 52.JPG', title: 'Nazca Hummingbird geoglyph', date: 'c. 200 BCE', year: -200, culture: 'Nazca, Peru', medium: 'Desert stone cleared to subsoil' },
+    { motif: 'bird', file: 'File:Haeckel Trochilidae.jpg', title: 'Trochilidae (Kunstformen der Natur)', artist: 'Ernst Haeckel', date: '1904', year: 1904, culture: 'Germany', medium: 'Lithographic plate' },
+    { motif: 'bird', file: 'File:Cranes made by Origami paper.jpg', title: 'Orizuru (folded paper cranes)', date: '2007', year: 2007, culture: 'Japan', medium: 'Folded washi paper' },
+    { motif: 'bird', file: 'File:Mural art of bird in Oranjestad Aruba 01.jpg', title: 'Bird street mural, Oranjestad', date: '2020', year: 2020, culture: 'Aruba, Caribbean', medium: 'Paint on street wall' },
+    // --- Serpents ---
+    { motif: 'serpent', file: 'File:Fresco of a snake (Pompeii).jpg', title: 'Lararium serpent fresco', date: 'c. 50 CE', year: 50, culture: 'Pompeii, Italy', medium: 'Fresco on lime plaster' },
+    { motif: 'serpent', file: 'File:Teotihuacan, Citadel, Temple of the Feathered Serpent (20686669345).jpg', title: 'Feathered Serpent (Quetzalcoatl)', date: 'c. 200 CE', year: 200, culture: 'Teotihuacan, Mexico', medium: 'Carved volcanic stone relief' },
+    { motif: 'serpent', file: 'File:Linz Mural Harbor translucent snake by Nychos 2016-2219-2.jpg', title: 'Translucent Snake mural', artist: 'Nychos', date: '2016', year: 2016, culture: 'Linz, Austria', medium: 'Spray paint mural on harbor wall' },
+    // --- Fish ---
+    { motif: 'fish', file: 'File:150425 Koinobori Chizu Tottori pref Japan01bs.jpg', title: 'Koinobori (carp streamers)', date: '2015', year: 2015, culture: 'Tottori, Japan', medium: 'Dyed cloth banners' },
+    { motif: 'fish', file: 'File:PikiWiki Israel 32923 A Mural of fish in Jaffa port.JPG', title: 'Fish mural, Jaffa Port', date: '2013', year: 2013, culture: 'Jaffa, Israel', medium: 'Paint on port wall' },
+    { motif: 'fish', file: 'File:Red Fish Mural Near the Port of Oranjestad.jpg', title: 'Red Fish mural, Oranjestad', date: '2020', year: 2020, culture: 'Aruba, Caribbean', medium: 'Paint on wall' },
+    // --- Trees ---
+    { motif: 'tree', file: 'File:Assyrian winged genius before the sacred tree, relief from Nimrud, Vatican Museums.jpg', title: 'Sacred Tree of Life relief', date: 'c. 865 BCE', year: -865, culture: 'Nimrud, Assyria (Iraq)', medium: 'Carved gypsum alabaster' },
+    { motif: 'tree', file: 'File:Darwin Tree 1837 cropped.png', title: 'Notebook B ("I think" tree of life)', artist: 'Charles Darwin', date: '1837', year: 1837, culture: 'England', medium: 'Ink diagram in pocket notebook' },
+    { motif: 'tree', file: 'File:Árbol de la vida, Metepec.jpg', title: 'Árbol de la Vida (Tree of Life)', date: '2015', year: 2015, culture: 'Metepec, Mexico', medium: 'Painted terracotta clay sculpture' },
+    { motif: 'tree', file: 'File:Madhubani folk art.jpg', title: 'Madhubani tree and folk motif', date: '2019', year: 2019, culture: 'Bihar, India', medium: 'Natural pigment on handmade paper' },
+    { motif: 'tree', file: 'File:Mural drzewo Koński Jar 3 Ursynów.jpg', title: 'Tree mural, Ursynów', date: '2020', year: 2020, culture: 'Warsaw, Poland', medium: 'Mural paint on apartment facade' },
+    // --- Waves ---
+    { motif: 'wave', file: 'File:Wall painting of dolphins from Knossos (Queen´s Megaron) - Heraklion AM.jpg', title: 'Sea and dolphins fresco, Knossos', date: 'c. 1500 BCE', year: -1500, culture: 'Minoan, Crete, Greece', medium: 'Fresco pigment on plaster' },
+    { motif: 'wave', file: 'File:Great Wave off Kanagawa2.jpg', title: 'The Great Wave off Kanagawa', artist: 'Katsushika Hokusai', date: 'c. 1831', year: 1831, culture: 'Japan', medium: 'Polychrome woodblock print' },
+    { motif: 'wave', file: 'File:Marshall Islands stick chart, Rebbelib type. LOC 2010586182.jpg', title: 'Rebbelib ocean wave stick chart', date: 'c. 1890', year: 1890, culture: 'Marshall Islands, Micronesia', medium: 'Coconut frond ribs, fiber and cowrie shells' },
+    { motif: 'wave', file: 'File:Sine wave 10 kHz displayed on analog oscilloscope.jpg', title: '10 kHz sine wave trace', date: '2017', year: 2017, culture: 'International scientific instrument', medium: 'Phosphor beam on analog oscilloscope' },
+    { motif: 'wave', file: 'File:ISO 7010 W056 warning; tsunami hazard zone.svg', title: 'ISO 7010 Tsunami warning sign', date: '2019', year: 2019, culture: 'International Standard (ISO, Geneva)', medium: 'Standardized safety pictogram' },
+    // --- Writing ---
+    { motif: 'writing', file: 'File:Blombo.jpg', title: 'Blombos Cave engraved ochre', date: 'c. 73,000 BCE', year: -73000, culture: 'Western Cape, South Africa', medium: 'Cross-hatched engraving on ochre stone' },
+    { motif: 'writing', file: 'File:Intaglio seal (H97-3433-7617-01) Indus Fish symbol .png', title: 'Indus Valley script intaglio seal', date: 'c. 2500 BCE', year: -2500, culture: 'Harappa, Indus Valley (Pakistan)', medium: 'Carved steatite seal' },
+    { motif: 'writing', file: 'File:Oracle bone from the Couling-Chalfant collection.jpg', title: 'Shang Dynasty oracle bone', date: 'c. 1200 BCE', year: -1200, culture: 'Anyang, China', medium: 'Divination script incised on ox scapula' },
+    { motif: 'writing', file: 'File:Dresden codex, page 2.jpg', title: 'Maya Dresden Codex', date: 'c. 1200', year: 1200, culture: 'Yucatán, Mexico', medium: 'Pigment on amate fig-bark paper' },
+    { motif: 'writing', file: 'File:52 Quipu Inca Larco Museum Lima Peru 1840.jpg', title: 'Inca Quipu knotted record', date: 'c. 1450', year: 1450, culture: 'Andes, Peru', medium: 'Knotted cotton and camelid cords' },
+    { motif: 'writing', file: 'File:Ethiopian, Illuminated Manuscript, 18th century.jpg', title: 'Ethiopian Ge\'ez illuminated manuscript', date: '18th century', year: 1750, culture: 'Ethiopia', medium: 'Ink and pigment on parchment' },
+    { motif: 'writing', file: 'File:Adinkra cloth.JPG', title: 'Adinkra stamped cloth', date: 'c. 1900', year: 1900, culture: 'Asante, Ghana', medium: 'Calabash stamps and badie dye on cotton' },
+    { motif: 'writing', file: 'File:Samarkand Kufic Quran, 1905 (2022-07-05) 03.jpg', title: 'Samarkand Kufic Quran leaf', date: 'c. 800 (facsimile)', year: 800, culture: 'Iraq / Uzbekistan', medium: 'Kufic calligraphy ink on parchment' },
+    { motif: 'writing', file: 'File:The Sounds of Earth Record Cover - GPN-2000-001978.jpg', title: 'Voyager Golden Record cover', date: '1977', year: 1977, culture: 'International / Interstellar (NASA)', medium: 'Engraved gold-plated aluminum cover' },
+    { motif: 'writing', file: 'File:Braille Tactile street sign Old Cleveland Rd and Logan Rd Stones Corner P1050173.jpg', title: 'Braille tactile street sign', date: '2019', year: 2019, culture: 'Brisbane, Australia', medium: 'Embossed aluminum tactile signage' },
+    { motif: 'writing', file: 'File:Colorful neon street signs in Kabukichō, Shinjuku, Tokyo.jpg', title: 'Shinjuku neon kanji street signs', date: '2018', year: 2018, culture: 'Tokyo, Japan', medium: 'Illuminated neon and LED street signage' },
+    // --- Suns & circles ---
+    { motif: 'sun', file: 'File:1600 Himmelsscheibe von Nebra sky disk anagoria.jpg', title: 'Nebra Sky Disc', date: 'c. 1600 BCE', year: -1600, culture: 'Saxony-Anhalt, Germany', medium: 'Bronze inlaid with gold leaf' },
+    { motif: 'sun', file: 'File:Trundholm Sun Chariot.jpg', title: 'Trundholm Sun Chariot', date: 'c. 1400 BCE', year: -1400, culture: 'Nordic Bronze Age, Denmark', medium: 'Bronze and gold leaf' },
+    { motif: 'sun', file: 'File:Aztec Sun Stone or Calendar Stone.jpg', title: 'Piedra del Sol (Aztec Sun Stone)', date: 'c. 1500', year: 1500, culture: 'Tenochtitlan, Mexico', medium: 'Carved basalt monolith' },
+    { motif: 'sun', file: 'File:Astrolabe, c. 1601, Isa ibn Allahdad, Indo-Persian, brass - Art Institute of Chicago - DSC09729.JPG', title: 'Planispheric Astrolabe', artist: 'Isa ibn Allahdad', date: 'c. 1601', year: 1601, culture: 'Lahore, Mughal Empire (Pakistan)', medium: 'Engraved brass astronomical instrument' },
+    { motif: 'sun', file: 'File:Balbuena Metro.JPG', title: 'Mexico City Metro station icon', artist: 'Lance Wyman (system)', date: '1969', year: 1969, culture: 'Mexico City, Mexico', medium: 'Public transit graphic sign' },
+    { motif: 'sun', file: 'File:Moon and Sun. - 15 Tavaszmező Street, 2016 Józsefváros.jpg', title: 'Moon and Sun street mural', date: '2016', year: 2016, culture: 'Budapest, Hungary', medium: 'Mural paint on plaster facade' },
+    { motif: 'sun', file: 'File:Moroccan zellige in Fes.jpg', title: 'Zellige radial star tilework', date: '2018', year: 2018, culture: 'Fes, Morocco', medium: 'Hand-cut glazed terracotta mosaic' },
+    { motif: 'sun', file: 'File:A Beautiful Rangoli.jpg', title: 'Rangoli radial floor pattern', date: '2018', year: 2018, culture: 'India', medium: 'Coloured powder drawn by hand' }
+];
 
 // Cave-art sites on Wikimedia Commons. Commons files carry no artwork date, so each site gets its
 // accepted approximate date, from the English Wikipedia article (checked 2026-12-06):
 // Chauvet 37,000–33,500 years ago; Willendorf ~30,000 years ago; Pech Merle Gravettian ~25,000 BC to
-// Magdalenian ~16,000 BC; Lascaux 17,000–22,000 years ago; Altamira Magdalenian 16,590–14,000 years
-// ago (its earliest marks ~36,000); Cueva de las Manos 7,300 BC–AD 700; Newgrange ~3100 BC.
-// Ubirr and Tassili n'Ajjer were left out: their art spans tens of millennia, so no photo has a date.
-// cats: the Commons categories that hold the art itself (not people, maps or museums); replicas: photos of copies;
-// max: at most this many picks from the site. Willendorf is one object photographed 45 times, and most other
-// cave photos show what CLIP files under "horse" but isn't one: Lascaux's and Chauvet's bulls, rhinos and lions,
-// Pech Merle's postcards of stalactites. Altamira was dropped for the same reason: its photos are bison.
+// Magdalenian ~16,000 BC; Lascaux 17,000–22,000 years ago; Cueva de las Manos 7,300 BC–AD 700; Newgrange ~3100 BC.
 const SITES = [
     { cats: ['Chauvet Cave'], max: 1, title: 'Chauvet Cave painting', date: 'c. 35,000–31,500 BCE', year: -35000, culture: 'Aurignacian, Ardèche, France', medium: 'Charcoal and ochre on cave wall' },
-    { cats: ['Venus of Willendorf'], max: 1, title: 'Venus of Willendorf', date: 'c. 28,000 BCE', year: -28000, culture: 'Gravettian, Lower Austria', medium: 'Limestone with red ochre' },
+    { cats: ['Venus of Willendorf'], max: 1, pinnedMotif: 'figure', title: 'Venus of Willendorf', date: 'c. 28,000 BCE', year: -28000, culture: 'Gravettian, Lower Austria', medium: 'Limestone with red ochre' },
     { cats: ['Grotte du Pech Merle'], max: 1, title: 'Pech Merle cave painting', date: 'c. 25,000–16,000 BCE', year: -25000, culture: 'Gravettian, Lot, France', medium: 'Pigment on cave wall' },
     { cats: ['Art of Lascaux'], max: 2, replicas: ['Lascaux 2', 'Lascaux 4'], title: 'Lascaux cave painting', date: 'c. 20,000–15,000 BCE', year: -20000, culture: 'Magdalenian, Dordogne, France', medium: 'Pigment on cave wall' },
     { cats: ['Cave paintings in Cueva de las Manos, Río Pinturas'], title: 'Cueva de las Manos', date: 'c. 7300 BCE–700 CE', year: -7300, culture: 'Río Pinturas, Patagonia, Argentina', medium: 'Mineral pigment on rock' },
     { cats: ['Megalithic art at Newgrange', 'Entrance Newgrange tomb'], title: 'Newgrange carved stone', date: 'c. 3100 BCE', year: -3100, culture: 'Neolithic, Brú na Bóinne, Ireland', medium: 'Carved stone' }
 ];
 
-const ERAS = [-Infinity, -10000, -3000, -1000, 0, 600, 1300, 1600, 1800, 1870, Infinity];
+const ERAS = [-Infinity, -10000, -3000, -1000, 0, 600, 1300, 1600, 1800, 1900, 1960, 2000, Infinity];
 const eraOf = (y) => ERAS.findIndex((b, i) => y >= b && y < ERAS[i + 1]);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -94,17 +187,23 @@ async function fetchRetry(url, opts = {}, tries = 3) {
 }
 
 /** Downloads a whole file. The timeout covers the body too: a stalled image body once hung the build for an hour. */
-async function fetchBuffer(url, ms = 60000, tries = 3) {
+async function fetchBuffer(url, ms = 60000, tries = 4) {
     for (let i = 0; ; i++) {
         const ctrl = new AbortController();
         const t = setTimeout(() => ctrl.abort(), ms);
         try {
             const res = await fetch(url, { headers: { 'User-Agent': UA, 'AIC-User-Agent': UA }, signal: ctrl.signal }); // AIC's image server 403s without its header
+            if (res.status === 429) {
+                const ra = Number(res.headers.get('retry-after')) * 1000 || 5000 * (i + 1);
+                if (i >= tries - 1) throw new Error(`HTTP 429 ${url}`);
+                await sleep(ra);
+                continue;
+            }
             if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
             return Buffer.from(await res.arrayBuffer());
         } catch (e) {
             if (i >= tries - 1) throw e;
-            await sleep(800 * (i + 1));
+            await sleep(1200 * (i + 1));
         } finally {
             clearTimeout(t);
         }
@@ -243,12 +342,139 @@ async function searchAll(searches, extra = []) {
 }
 
 const commonsApi = (params) => politeGet('commons', `https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ format: 'json', formatversion: '2', ...params })}`, 2000);
-// Commons file URLs now carry a ?utm_… query; build thumbnail paths from the bare URL (it broke 132 of 140 thumbs).
+// Commons file URLs now carry a ?utm_… query; build thumbnail paths from the bare URL (SVGs need .png).
 const commonsThumb = (ii, w) => {
     const url = ii.url.split('?')[0];
-    return ii.width > w ? `${url.replace('/wikipedia/commons/', '/wikipedia/commons/thumb/')}/${w}px-${url.split('/').pop()}` : url;
+    const name = url.split('/').pop();
+    if (/svg/i.test(ii.mime)) return `${url.replace('/wikipedia/commons/', '/wikipedia/commons/thumb/')}/${w}px-${name}.png`;
+    return ii.width > w ? `${url.replace('/wikipedia/commons/', '/wikipedia/commons/thumb/')}/${w}px-${name}` : url;
 };
 const stripTags = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const cleanCommonsAuthor = (raw) => stripTags(raw).replace(/^photographer\s+/i, '').replace(/User:/g, '').replace(/^(.+?)\s+\1$/, '$1').replace(/^unknown( author)?$/i, 'unknown') || 'unknown';
+
+/** Fetches verified global anchors from Wikimedia Commons in batched title requests (PD, CC0, CC-BY, CC-BY-SA). */
+async function commonsGlobalAnchors() {
+    const out = [];
+    const byFile = new Map(GLOBAL_ANCHORS.map((a) => [a.file.replace(/_/g, ' '), a]));
+    const titles = [...byFile.keys()];
+    for (let i = 0; i < titles.length; i += 30) {
+        const batch = titles.slice(i, i + 30);
+        const j = await commonsApi({
+            action: 'query', titles: batch.join('|'), redirects: '1',
+            prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata',
+            iiextmetadatafilter: 'License|LicenseShortName|Artist'
+        });
+        const norm = new Map();
+        for (const r of [...(j.query?.normalized || []), ...(j.query?.redirects || [])]) norm.set(r.to, r.from);
+        for (const p of j.query?.pages || []) {
+            if (!p.imageinfo?.[0] || p.missing) { console.warn(`  anchor missing: ${p.title}`); continue; }
+            const anchor = byFile.get(p.title) || byFile.get(norm.get(p.title));
+            if (!anchor) continue;
+            const ii = p.imageinfo[0];
+            const ext = ii.extmetadata ?? {};
+            const lic = ext.License?.value ?? '', short = ext.LicenseShortName?.value ?? '';
+            if (!/^(pd|cc0|public domain|cc[- ]by)/i.test(short || lic) || /nc|nd/i.test(short || lic)) {
+                console.warn(`  anchor licence skipped (${short || lic}): ${p.title}`);
+                continue;
+            }
+            const author = cleanCommonsAuthor(ext.Artist?.value);
+            out.push({
+                key: `wmc_${p.pageid}`,
+                source: 'Wikimedia Commons',
+                title: anchor.title,
+                artist: anchor.artist || '',
+                date: anchor.date,
+                yearStart: anchor.year,
+                yearEnd: anchor.year,
+                culture: anchor.culture,
+                medium: anchor.medium,
+                thumbUrl: commonsThumb(ii, 500),
+                fullUrl: commonsThumb(ii, 1280),
+                objectUrl: ii.descriptionurl,
+                credit: `${author !== 'unknown' ? `Photo/work: ${author}, ` : ''}Wikimedia Commons (${short || lic})`,
+                pinnedMotif: anchor.motif,
+                globalAnchor: true,
+                queriedFor: [anchor.motif]
+            });
+        }
+    }
+    console.log(`  global Commons anchors: ${out.length}/${GLOBAL_ANCHORS.length} verified`);
+    return out;
+}
+
+/** Wellcome Collection (UK): global science, anatomy, cosmology, botany & folklore (PDM, CC0, CC-BY only). */
+async function wellcomeAll() {
+    const byKey = new Map();
+    const parseYear = (label) => {
+        const m = (label || '').match(/\b(1[4-9][0-9]{2}|20[0-2][0-9])\b/);
+        return m ? Number(m[1]) : null;
+    };
+    for (const [motif, q] of WELLCOME_QUERIES) {
+        try {
+            const u = `https://api.wellcomecollection.org/catalogue/v2/works?query=${encodeURIComponent(q)}&workType=k&include=production,contributors&pageSize=18`;
+            const j = await (await fetchRetry(u)).json();
+            for (const r of j.results || []) {
+                const lic = r.thumbnail?.license?.id || '';
+                if (!r.thumbnail?.url || !/^(pdm|cc0|cc-by)$/.test(lic)) continue;
+                const prod = r.production || [];
+                const dateLabel = prod.flatMap((p) => (p.dates || []).map((d) => d.label)).find(Boolean) || prod[0]?.label || '';
+                const year = parseYear(dateLabel) ?? parseYear(prod.map((p) => p.label).join(' '));
+                if (!year) continue;
+                const place = prod.flatMap((p) => (p.places || []).map((pl) => pl.label)).find(Boolean) || '';
+                const key = `wlc_${r.id}`;
+                const cleanTitle = (r.title || '').replace(/\s+/g, ' ').trim();
+                const fullUrl = r.thumbnail.url.replace(/\/full\/[^/]+\//, '/full/1024,/');
+                const licLabel = lic === 'pdm' ? 'Public Domain' : lic.toUpperCase();
+                const prev = byKey.get(key) ?? byKey.set(key, {
+                    key,
+                    source: 'Wellcome Collection',
+                    title: cleanTitle.length > 96 ? `${cleanTitle.slice(0, 93)}…` : cleanTitle,
+                    artist: (r.contributors || []).map((c) => c.agent?.label).filter(Boolean).slice(0, 2).join('; '),
+                    date: dateLabel.replace(/[\[\]]/g, '').replace(/\?$/, '').trim() || String(year),
+                    yearStart: year,
+                    yearEnd: year,
+                    culture: place.replace(/[\[\]]/g, '').replace(/[,.:]+$/, '').trim() || '',
+                    medium: 'Archival visual work',
+                    thumbUrl: r.thumbnail.url.replace(/\/full\/[^/]+\//, '/full/400,/'),
+                    fullUrl,
+                    objectUrl: `https://wellcomecollection.org/works/${r.id}`,
+                    credit: `Wellcome Collection (${licLabel})`,
+                    queriedFor: new Set()
+                }).get(key);
+                prev.queriedFor.add(motif);
+            }
+        } catch (e) {
+            console.warn(`  wellcome failed (${q}): ${e.message}`);
+        }
+        await sleep(200);
+    }
+    const list = [...byKey.values()].map((c) => ({ ...c, queriedFor: [...c.queriedFor] }));
+    console.log(`  Wellcome Collection: ${list.length} dated open-licensed candidates`);
+    return list;
+}
+
+/** Additional AIC + Cleveland search just for the new 14th motif ('sun'), without invalidating candidates.json. */
+async function sunMuseums() {
+    const sunMotif = MOTIFS.find((m) => m.id === 'sun');
+    const byKey = new Map();
+    for (const q of sunMotif.queries) {
+        for (const [fn, ancient, limit] of [[aicSearch, false, 20], [aicSearch, true, 12], [cmaSearch, false, 20], [cmaSearch, true, 12]]) {
+            try {
+                for (const c of await fn(q, ancient, limit)) {
+                    if (c.yearStart == null || !Number.isFinite(c.yearStart)) continue;
+                    const prev = byKey.get(c.key) ?? byKey.set(c.key, { ...c, queriedFor: new Set() }).get(c.key);
+                    prev.queriedFor.add('sun');
+                }
+            } catch (e) {
+                console.warn(`  sun search failed (${q}): ${e.message}`);
+            }
+            await sleep(150);
+        }
+    }
+    const list = [...byKey.values()].map((c) => ({ ...c, queriedFor: [...c.queriedFor] }));
+    console.log(`  sun museum candidates: ${list.length}`);
+    return list;
+}
 
 /** Image files directly in a Commons category. */
 async function commonsFiles(cat) {
@@ -295,6 +521,7 @@ async function commonsSites() {
                 credit: `Photo: ${stripTags(ext.Artist?.value).replace(/^photographer\s+/i, '').replace(/User:/g, '').replace(/^(.+?)\s+\1$/, '$1').replace(/^unknown( author)?$/i, 'unknown') || 'unknown'}, Wikimedia Commons (${short || lic})`,
                 site: site.title,
                 siteMax: site.max,
+                ...(site.pinnedMotif ? { pinnedMotif: site.pinnedMotif } : {}),
                 queriedFor: []
             });
             kept++;
@@ -315,10 +542,14 @@ async function cached(name, build) {
 
 async function stageCandidates() {
     const museums = await cached('candidates', () => searchAll([[aicSearch, false, 24], [aicSearch, true, 16], [cmaSearch, false, 24], [cmaSearch, true, 16]]));
+    const sun = await cached('candidates-sun', sunMuseums);
     const commons = await cached('candidates-commons', commonsSites);
+    const global = await cached('candidates-global', commonsGlobalAnchors);
+    const wellcome = await cached('candidates-wellcome', wellcomeAll);
     // The Met fills what AIC/Cleveland lack: ancient works for every mark, all eras for the thin ones.
     const met = await cached('candidates-met', () => searchAll([[metSearch, false, 10, ['hand', 'spiral', 'eye', 'bird', 'serpent', 'wave']], [metSearch, true, 24]], DEEP_QUERIES));
-    const byKey = new Map([...museums, ...met, ...commons].map((c) => [c.key, c]));
+    // Later sources overwrite earlier ones on identical keys so curated global anchors keep their rich metadata.
+    const byKey = new Map([...museums, ...sun, ...met, ...wellcome, ...commons, ...global].map((c) => [c.key, c]));
     return [...byKey.values()];
 }
 
@@ -330,18 +561,19 @@ async function stageThumbs(cands) {
     const thumb = async (c) => {
         const p = `${CACHE}/thumbs/${c.key}.jpg`;
         if (!(await exists(p))) {
-            if (!/^(aic|cma)_/.test(c.key)) await sleep(700); // the Met and Wikimedia block bursts
+            if (/^(met|wmc)_/.test(c.key)) await sleep(900); // the Met and Wikimedia block bursts
             try {
                 const buf = await fetchBuffer(c.thumbUrl);
                 await sharp(buf).rotate().resize(400, 400, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toFile(p);
             } catch (e) {
+                console.warn(`  thumb failed ${c.key}: ${e.message}`);
                 c.failed = true;
             }
         }
         if (++done % 100 === 0) console.log(`  thumbs ${done}/${cands.length}`);
     };
     const from = (prefix) => cands.filter((c) => c.key.startsWith(prefix));
-    await Promise.all([pool([...from('aic_'), ...from('cma_')], 6, thumb), pool(from('met_'), 1, thumb), pool(from('wmc_'), 1, thumb)]);
+    await Promise.all([pool([...from('aic_'), ...from('cma_'), ...from('wlc_')], 6, thumb), pool(from('met_'), 1, thumb), pool(from('wmc_'), 1, thumb)]);
     return cands.filter((c) => !c.failed);
 }
 
@@ -374,7 +606,8 @@ async function stageEmbeddings(cands) {
 
     const tokenizer = await AutoTokenizer.from_pretrained(id);
     const textModel = await CLIPTextModelWithProjection.from_pretrained(id);
-    const texts = [...MOTIFS.flatMap((m) => m.prompts.map((p) => `a museum photo of ${p}`)), ...NEGATIVES.map((p) => `a museum photo of ${p}`)];
+    // Universal prompts: artworks, artifacts, diagrams, signage and street marks — not only museum photos.
+    const texts = [...MOTIFS.flatMap((m) => m.prompts.map((p) => `an image of ${p}`)), ...NEGATIVES.map((p) => `an image of ${p}`)];
     const { text_embeds } = await textModel(tokenizer(texts, { padding: true, truncation: true }));
     const dim = text_embeds.dims[1];
     const textVecs = texts.map((_, i) => norm(Array.from(text_embeds.data.slice(i * dim, (i + 1) * dim))));
@@ -388,6 +621,7 @@ const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] 
 function score(cands, { image, textVecs }) {
     // Map each prompt back to its motif (or -1 for a negative).
     const owner = [...MOTIFS.flatMap((m, mi) => m.prompts.map(() => mi)), ...NEGATIVES.map(() => -1)];
+    const motifIdx = Object.fromEntries(MOTIFS.map((m, i) => [m.id, i]));
     for (const c of cands) {
         const v = image[c.key];
         if (!v) continue;
@@ -398,31 +632,43 @@ function score(cands, { image, textVecs }) {
         const perMotif = MOTIFS.map(() => 0);
         let neg = 0;
         exps.forEach((e, i) => { if (owner[i] < 0) neg += e / total; else perMotif[owner[i]] += e / total; });
-        const best = perMotif.indexOf(Math.max(...perMotif));
-        c.motif = MOTIFS[best].id;
-        c.motifScore = perMotif[best];
+        if (c.pinnedMotif) {
+            const mi = motifIdx[c.pinnedMotif];
+            perMotif[mi] = Math.max(perMotif[mi], 0.65);
+            c.motif = c.pinnedMotif;
+            c.motifScore = Math.max(perMotif[mi], 0.85);
+            c.negScore = 0;
+        } else {
+            const best = perMotif.indexOf(Math.max(...perMotif));
+            c.motif = MOTIFS[best].id;
+            c.motifScore = perMotif[best];
+            c.negScore = neg;
+        }
         c.motifProbs = perMotif;
-        c.negScore = neg;
     }
 }
 
 function select(cands, image, exclude) {
-    const pool = cands.filter((c) => image[c.key] && !exclude.has(c.key) && c.motifScore > 0.35 && c.negScore < 0.3);
+    const pool = cands.filter((c) => image[c.key] && !exclude.has(c.key) && (c.globalAnchor || (c.motifScore > 0.35 && c.negScore < 0.3)));
     const chosen = [];
     for (const m of MOTIFS) {
-        const mine = pool.filter((c) => c.motif === m.id).sort((a, b) => b.motifScore - a.motifScore);
-        // Round-robin across eras so every motif spans as much time as the collections allow.
+        // Curated global anchors go first inside their era, then Wellcome/non-US items get a small boost for global balance.
+        const rank = (c) => (c.globalAnchor ? 2 : 0) + (c.source === 'Wellcome Collection' ? 0.08 : 0) + c.motifScore;
+        const mine = pool.filter((c) => c.motif === m.id).sort((a, b) => rank(b) - rank(a));
+        // Round-robin across eras so every motif spans deep time to the 21st century.
         const byEra = new Map();
         for (const c of mine) { const e = eraOf(c.yearStart); if (!byEra.has(e)) byEra.set(e, []); byEra.get(e).push(c); }
+        const eraKeys = [...byEra.keys()].sort((a, b) => a - b);
         const picked = [];
-        while (picked.length < PER_MOTIF && [...byEra.values()].some((l) => l.length)) {
-            for (const list of byEra.values()) {
+        while (picked.length < PER_MOTIF && eraKeys.some((e) => byEra.get(e).length)) {
+            for (const e of eraKeys) {
+                const list = byEra.get(e);
                 while (list.length) {
                     const c = list.shift();
                     // Skip near-duplicates (triptych sheets, multiple views of one object).
                     const taken = [...chosen, ...picked];
                     if (c.siteMax && taken.filter((o) => o.site === c.site).length >= c.siteMax) continue;
-                    if (taken.some((o) => dot(image[o.key], image[c.key]) > 0.94)) continue;
+                    if (!c.globalAnchor && taken.some((o) => dot(image[o.key], image[c.key]) > 0.94)) continue;
                     picked.push(c);
                     break;
                 }
@@ -439,9 +685,13 @@ function select(cands, image, exclude) {
 
 async function stageArt(chosen) {
     await mkdir(`${OUT_ART}/thumb`, { recursive: true });
-    await pool(chosen, 2, async (c) => { // gently: the Met blocks bursts
+    const run = async (c) => {
+        if (/^(met|wmc)_/.test(c.key) && !(await exists(`${OUT_ART}/${c.key}.webp`))) await sleep(1100);
         try { await artFor(c); } catch (e) { c.failed = true; console.warn(`  ${c.key} dropped: ${e.message}`); }
-    });
+    };
+    const slow = chosen.filter((c) => /^(met|wmc)_/.test(c.key));
+    const fast = chosen.filter((c) => !/^(met|wmc)_/.test(c.key));
+    await Promise.all([pool(fast, 4, run), pool(slow, 1, run)]);
 }
 
 async function artFor(c) {
@@ -551,7 +801,7 @@ const { echoes, centers } = relate(chosen, emb.image);
 
 const corpus = {
     generatedAt: new Date().toISOString(),
-    note: 'Built by scripts/build-corpus.mjs. Museum works are CC0, verified via each museum API at build time. Cave-art photos are public domain or CC0 per their Wikimedia Commons file page, with approximate site dates.',
+    note: 'Built by scripts/build-corpus.mjs. Museum and archive works are CC0/PD/CC-BY, verified via each API at build time. Global deep-time, folk, scientific and contemporary marks on Wikimedia Commons are PD, CC0, CC-BY or CC-BY-SA per file, with creator credit in each record.',
     motifs: MOTIFS.filter((m) => centers[m.id]).map(({ id, label }) => ({ id, label, center: centers[id] })),
     works: chosen.map((c, i) => ({
         id: c.key,

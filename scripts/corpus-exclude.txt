@@ -137,3 +137,54 @@ wmc_41964466  # rhinos and aurochs, not horses: Chauvet Cave painting
 met_323804  # combat scenes, no writing visible: Panel fragment
 wmc_29041675  # a bison, not a horse: Altamira cave painting
 met_324925  # a tree, no writing visible: Panel with a youth grasping a tree
+
+# Fourth review, 2026-12-06 (global 14-motif expansion with Wellcome + global Commons anchors):
+met_322566  # lion-mask bracelet, not a hand: Bracelet with lion mask terminals
+wlc_ufupwpny  # redundant anatomical hand plate (kept color + skeletal plates)
+wlc_r5dgu2pd  # redundant anatomical hand plate (kept color + skeletal plates)
+cma_155562  # plain jade ring, not a spiral: Ear Ornament
+cma_166196  # velvet sunburst tile, not a spiral: Brocaded velvet cover with sun
+cma_519693  # plain white teapot lid, not a spiral: Lid for a Hand-held Teapot
+wlc_p637nmyk  # redundant eye anatomy plate (kept strongest 3)
+wlc_k2evudvc  # redundant eye anatomy plate (kept strongest 3)
+wlc_qqasj49f  # redundant death mask plate (kept strongest 3)
+wlc_xqyqq7p7  # redundant death mask plate (kept strongest 3)
+cma_142472  # near-duplicate of cma_142473: Virgin and Child with Saints
+wmc_50927331  # guanaco and spiral, not a horse: Cueva de las Manos
+met_557633  # modern facsimile hunting scene, no horse: Fragment of a Hunting Scene
+met_544562  # Egyptian figures, no horse: Fragmentary Scene of Foreigners
+aic_111617  # landscape with cabin, no horse: Cabin in the Cotton
+aic_147023  # carp bowl, not a bird: Large Basin with Carp and Water
+met_252319  # stone axe, not a serpent: Metabauxite axe
+cma_101396  # bowl with turtles, not a serpent: White Cross-Lined Bowl with Turtles
+cma_101374  # spiral jar, not a serpent: Squat Jar with Lug Handles
+met_547621  # tiny bead necklace, no serpent: Necklace with disc beads
+aic_120433  # geometric bowl, no serpent: Polychrome Bowl with Geometric
+aic_90969  # spiral cup, not a serpent: Cup with Repeated Spiral Motif
+aic_90966  # abstract cup, not a serpent: Bowl Depicting a Repeating Abstract
+cma_112308  # monster mask door ring, not a serpent: Monster Face: Door Ring Holder
+cma_117918  # falcon and waterbird, not a serpent: Dish with Falcon Attacking a Waterbird
+wlc_hwncq7b6  # redundant Bhawani Das fish plate (kept 2)
+wlc_knvxdf7x4  # redundant Bhawani Das fish plate (kept 2)
+wlc_h4uzayq3  # redundant Japanese fish plate (kept 1)
+aic_35402  # floral textile, not waves: Coverlet
+wlc_a2a8f9nx  # pier engineering view, barely waves: Civil engineering: the pier at Madras
+met_323790  # geometric goblet, not writing: Goblet decorated with a frieze
+wmc_4358477  # tomb entrance, not writing: Newgrange carved stone
+wmc_1010318  # tomb entrance, not writing: Newgrange carved stone
+cma_127175  # marsh scene without writing: Marsh Scene with Cat and Birds
+cma_141605  # feathered serpent basin, not writing: Basin with Feathered Serpent
+aic_28350  # nearly blank white dish, not a sun/circle: Dish with Crane amid Floral Scroll
+wlc_y8tqsarw  # zodiac figure, not a sun/circle: Human figure, with hands and feet
+wlc_zecq79gr  # eye optics diagram, not a sun/circle: Helmholtz ophthalmoscope diagram
+cma_121810  # diamond pendant, not a sun/circle: Pendant: Face in Diamond
+# Second pass of fourth review (replacements check):
+cma_95925  # helmet, not a spiral: Burgonet
+cma_98739  # celadon crane box, not a spiral: Box and Cover with Inlaid Cranes
+met_544146  # plain bead necklace, not a serpent: Two-strand Necklace
+cma_97012  # frog ring, not a serpent: Finger Ring with Frog
+cma_152699  # fish and octopus plate, not a serpent: Red-Figure Fish Plate
+cma_155557  # jade bead necklace, not a serpent: Necklace
+aic_183083  # Plains war shirt, not a serpent: War Shirt
+wmc_78155085  # modern line drawing of Newgrange carvings, not writing: Newgrange carved stone
+cma_150857  # relief carving without writing: Section of a Coffin Platform

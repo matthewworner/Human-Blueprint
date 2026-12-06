@@ -58,7 +58,7 @@ class App {
         const span = Math.max(...years) - Math.min(...years);
         $('#intro-1').textContent = 'Long before writing, people made marks. They have been making the same ones ever since.';
         const step = span > 10000 ? 1000 : 100;
-        $('#intro-2').textContent = `${works.length} works · ${(Math.round(span / step) * step).toLocaleString('en-US')} years`;
+        $('#intro-2').textContent = `${works.length} marks · ${(Math.round(span / step) * step).toLocaleString('en-US')} years`;
         let skipped = false;
         const skip = () => { skipped = true; };
         addEventListener('pointerdown', skip, { once: true });
@@ -167,7 +167,7 @@ class App {
         lines.push(esc(d.date) + (d.culture ? ` · ${esc(d.culture)}` : ''));
         if (d.medium) lines.push(esc(d.medium));
         el.querySelector('.meta').innerHTML = lines.join('<br>');
-        el.querySelector('.credit').innerHTML = `${esc(d.credit)}${w === this.field.focused && !saver ? ` · <a href="${esc(d.objectUrl)}" target="_blank" rel="noopener">View at the museum ↗</a>` : ''}`;
+        el.querySelector('.credit').innerHTML = `${esc(d.credit)}${w === this.field.focused && !saver ? ` · <a href="${esc(d.objectUrl)}" target="_blank" rel="noopener">View source ↗</a>` : ''}`;
     }
 
     echoStrip(w) {
@@ -192,8 +192,8 @@ class App {
 
     setHint() {
         $('#hint').innerHTML = this.field.focused
-            ? 'Click the work or press space to leap to its furthest echo &nbsp;·&nbsp; esc to step back'
-            : 'Hover a work to see its echoes across time &nbsp;·&nbsp; click to step closer &nbsp;·&nbsp; scroll to zoom, drag to move';
+            ? 'Click the mark or press space to leap to its furthest echo &nbsp;·&nbsp; esc to step back'
+            : 'Hover a mark to see its echoes across time &nbsp;·&nbsp; click to step closer &nbsp;·&nbsp; scroll to zoom, drag to move';
     }
 
     // ---------- labels pinned in the field ----------
@@ -240,11 +240,11 @@ class App {
         const svg = document.createElementNS(NS, 'svg');
         const el = (tag, attrs, parent = svg) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.append(n); return n; };
         el('line', { x1: '0%', x2: '100%', y1: 22, y2: 22, stroke: 'rgba(246,240,230,0.14)' });
-        for (const y of this.field.ticks) {
+        for (const [idx, y] of this.field.ticks.entries()) {
             const x = `${this.field.timeT(y) * 100}%`;
             el('line', { x1: x, x2: x, y1: 18, y2: 26, stroke: 'rgba(246,240,230,0.22)' });
-            // first: anchored at its start on phones so it isn't clipped; mid: dropped on phones, where it collides.
-            const cls = y === -30000 ? 'first' : y === -10000 ? 'mid' : [-3000, 1, 1000, 1500, 1900].includes(y) ? '' : 'minor';
+            // first/last: anchored inward on phones so neither clips; major ticks stay legible on narrow screens.
+            const cls = idx === 0 ? 'first' : idx === this.field.ticks.length - 1 ? 'last' : [-3000, 1500, 1900].includes(y) ? '' : 'minor';
             const label = el('text', { x, y: 40, 'text-anchor': 'middle', class: cls });
             label.textContent = formatYear(y);
         }
@@ -346,43 +346,61 @@ class App {
         for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) removeEventListener(ev, this.exitAmbient);
     }
 
+    /** Drift's next stop: later in time, near an even step towards the mark's newest work, along an echo when one fits. */
+    chapterStep(f, works, left) {
+        const T = (w) => this.field.timeT(w.data.year);
+        const target = T(f) + (T(works.at(-1)) - T(f)) / left;
+        // At least a step's worth later (2% of the time axis), so a chapter never ends on a leap of a year or two.
+        const later = (list) => list.filter((e) => T(e) > T(f) + 0.02).sort((a, b) => Math.abs(T(a) - target) - Math.abs(T(b) - target));
+        const near = later(f.echoes).filter((e) => Math.abs(T(e) - target) < 0.12);
+        const pool = near.length ? near : later(works);
+        return pool[Math.floor(Math.random() * Math.min(2, pool.length))]; // one of the best two, so nights don't repeat exactly
+    }
+
+    // Drift tells the story in chapters: one mark at a time, from its oldest work forward through time to the most
+    // recent, so the year only ever rolls forward. Every mark gets a turn (shuffled) before any repeats. Every third
+    // chapter ends by unfolding time with the mark's oldest work lit, its threads running forward across the timeline.
+    // (Chapters stay on the map: zoomed in on the timeline, the crowded lanes after 1500 bury the focused work.)
     async ambientLoop(run) {
         const alive = () => this.ambient && this.ambientRun === run;
         const hold = async (ms) => { for (let t = 0; t < ms && alive(); t += 100) await wait(100); };
-        // Hover a few works in turn, as a visitor would: threads out to their echoes, with dates.
-        const browse = async (n) => {
-            for (let k = 0; k < n && alive(); k++) { this.field.setHover(this.randomWork()); await hold(3200); }
-            this.field.setHover(null);
-        };
-        let hops = 0;
+        const travelEl = $('#travel');
+        let order = [], chapters = 0;
         while (alive()) {
             while (this.field.travel && alive()) await wait(100);
             if (!alive()) break;
-            if (!this.field.focused) {
-                await new Promise((r) => this.field.travelTo(this.randomWork(), { onDone: r }));
-                await hold(4500);
+            if (!order.length) order = this.field.corpus.motifs.map((m) => m.id).sort(() => Math.random() - 0.5);
+            const motif = order.shift();
+            const works = this.field.works.filter((w) => w.data.motif === motif).sort((a, b) => a.data.year - b.data.year);
+            if (this.field.mode === 'time') { this.toggleTime(); await hold(3500); }
+            else if (this.field.focused) { this.field.overview(); await hold(2500); }
+            // Where the mark begins: its oldest work, threads out to its echoes. Then name the chapter and go there.
+            let f = works[0];
+            this.field.setHover(f);
+            await hold(3500);
+            if (!alive()) break;
+            $('#travel-year').textContent = this.motifLabel[motif];
+            $('#travel-gap').textContent = `${formatYear(f.data.year)} → ${formatYear(works.at(-1).data.year)}`;
+            travelEl.classList.add('show');
+            await new Promise((r) => this.field.travelTo(f, { onProgress: (e, k) => k > 0.84 && travelEl.classList.remove('show'), onDone: r }));
+            travelEl.classList.remove('show');
+            await hold(4500);
+            for (let left = 5; left > 0 && alive(); left--) {
+                const next = this.chapterStep(f, works, left);
+                if (!next) break;
+                $('#echo-list').querySelector(`[data-id="${next.data.id}"]`)?.classList.add('next'); // mark it in the strip, then go
+                await hold(1500);
+                if (!alive()) break;
+                await this.journey(next);
+                f = next;
+                await hold(5500);
             }
-            if (!alive()) break;
-            // Mark where it's going in the echo strip, then go.
-            const next = this.nextLeap();
-            $('#echo-list').querySelector(`[data-id="${next.data.id}"]`)?.classList.add('next');
-            await hold(1500);
-            if (!alive()) break;
-            await this.journey(next);
-            hops++;
-            await hold(5500);
-            if (alive() && hops % 5 === 0) {
-                this.field.overview();
-                await hold(2500);
-                await browse(3);
-                if (alive() && hops % 10 === 0) {
-                    this.toggleTime();
-                    await hold(4000);
-                    await browse(2);
-                    await hold(1500);
-                    if (alive()) this.toggleTime();
-                    await hold(4000);
-                }
+            if (alive() && ++chapters % 3 === 0) { // the recap
+                this.toggleTime();
+                await hold(3500);
+                if (alive()) this.field.setHover(works[0]);
+                await hold(6000);
+                this.field.setHover(null);
             }
         }
     }

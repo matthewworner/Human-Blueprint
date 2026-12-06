@@ -234,7 +234,7 @@ export class Field {
                 w.timePos = new THREE.Vector3(x, this.laneY(w.data.motif) + (row - 1) * 0.95, (row - 1) * 0.2);
             }
         }
-        this.ticks = [-30000, -20000, -10000, -5000, -3000, -1000, 1, 500, 1000, 1500, 1800, 1900]
+        this.ticks = [-70000, -30000, -10000, -3000, -1000, 1, 1000, 1500, 1800, 1900, 1960, 2000, 2020]
             .filter((y) => this.timeT(y) >= -0.01 && this.timeT(y) <= 1.01);
     }
 

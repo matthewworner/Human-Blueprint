@@ -1,14 +1,14 @@
 # The Human Blueprint
 
-**Hands, spirals, eyes, serpents, writing: people have made the same marks for 37,000 years.** 290 public-domain works, from a Chauvet Cave horse panel (c. 35,000 BCE) to 1931, sit on a map of 13 marks. Each one is threaded to its echoes in other eras. It runs in a browser, and as a free screensaver for Mac.
+**Hands, spirals, eyes, serpents, suns, writing: people have made the same marks for 75,000 years.** 327 open-access marks, artifacts and images — from Blombos Cave engraved ochre (c. 73,000 BCE) and Sulawesi hand stencils (c. 38,000 BCE) to living folk traditions, scientific diagrams, street murals and neon signs (2023) — sit on a map of 14 universal marks. Each one is threaded to its echoes in other eras. It runs in a browser, and as a free screensaver for Mac.
 
-![The map: 290 works gathered into 13 marks, with a time ruler along the bottom](Docs/screenshots/overview.jpg)
+![The map: 327 marks gathered into 14 islands, with a time ruler along the bottom](Docs/screenshots/overview.jpg)
 
 ## Screensaver for Mac
 
 ### [⬇ Download for Mac (HumanBlueprint.saver.zip)](https://github.com/matthewworner/Human-Blueprint/releases/latest/download/HumanBlueprint.saver.zip)
 
-macOS 13 Ventura or later · 21 MB · signed and notarised by Apple · works offline
+macOS 13 Ventura or later · ~36 MB · signed and notarised by Apple · works offline
 
 1. **Unzip it.** Double-click the downloaded zip (Safari unzips it for you). You get
    `HumanBlueprint.saver`.
@@ -16,13 +16,14 @@ macOS 13 Ventura or later · 21 MB · signed and notarised by Apple · works off
 3. **Pick it.** System Settings opens on Screen Saver. Scroll down to **Other**, click
    **The Human Blueprint**, then **Preview** to watch it straight away.
 
-It drifts on its own: it wanders the map, lingers on a few works, then leaps through time from
-one work to an echo of it, with the caption, the echo strip and the year rolling past. Every few
-leaps it pulls back to the whole map, and now and then unfolds it into a timeline. **Options**
+It drifts on its own, one mark at a time. It names the mark, shows its oldest work, then leaps
+forward through time from echo to echo, with the caption, the echo strip and the year rolling past,
+until it reaches the most recent. Then it pulls back to the map and moves on to the next mark; every
+mark gets a turn before any repeats, and every third one ends on the unfolded timeline. **Options**
 turns on the ambient sound or skips the opening title. Everything it shows is inside it; it
 never goes online.
 
-![The screensaver in focus on a Mississippian bottle, threads to its echoes and the time ruler below](Docs/screenshots/screensaver.jpg)
+![The screensaver in focus on a mark, with threads to its echoes and the time ruler below](Docs/screenshots/screensaver.jpg)
 
 <details>
 <summary><b>Updating, removing, or it doesn't show up</b></summary>
@@ -40,17 +41,20 @@ never goes online.
 
 | | |
 |:---:|:---:|
-| ![A work in focus, threads running to its echoes](Docs/screenshots/echoes.jpg) | ![The map unfolded into 13 lanes on a time axis](Docs/screenshots/timeline.jpg) |
-| Step close to a work and its echoes in other eras light up | Press T and the map unfolds into a timeline, 35,000 BCE to 1931 |
+| ![A mark in focus, threads running to its echoes](Docs/screenshots/echoes.jpg) | ![The map unfolded into 14 lanes on a time axis](Docs/screenshots/timeline.jpg) |
+| Step close to a mark and its echoes in other eras light up | Press T and the map unfolds into a timeline, 73,000 BCE to 2023 |
 
-- **13 marks people keep making:** hands, spirals, eyes, faces, figures, mother and child,
-  horses, birds, serpents, fish, trees, waves and writing. Up to 24 works each.
-- **Echoes are real matches:** every thread joins two works of the same mark from different eras,
+- **14 marks people keep making:** hands, spirals, eyes, faces, figures, mother and child,
+  horses, birds, serpents, fish, trees, waves, writing, and suns & circles. Up to 24 marks each.
+- **Echoes are real matches:** every thread joins two marks of the same kind from different eras,
   ranked by how alike they look (scored by CLIP, an image-matching model, on this computer).
-- **Deep time:** cave art from Chauvet, Pech Merle, Lascaux and the Cueva de las Manos, the Venus
-  of Willendorf and a Newgrange spiral stone, then Egypt, Mesopotamia, the Americas, Asia and
-  Europe up to 1931. Dates for cave art are the site's published dating, so they are approximate.
-- **Every work picked by eye:** works the model got wrong (a bull filed under horses, a panel with
+- **All of humanity, deep time to today:** not just fine art — engraved ochre from Blombos Cave
+  (South Africa), hand stencils from Sulawesi (Indonesia), Bhimbetka (India), Tassili n'Ajjer
+  (Algeria), San rock art (South Africa), Nazca geoglyphs (Peru), Māori carvings (Aotearoa New
+  Zealand), Marshall Islands wave stick charts, Assyrian reliefs, Shang oracle bones, Inca quipu,
+  Ghanaian Adinkra cloth, Tamil Nadu Kolam, Darwin's 1837 tree sketch, Voyager & Pioneer plaques,
+  ISO safety pictograms, Braille street signs, neon calligraphy and contemporary murals up to 2023.
+- **Every pick checked by eye:** items the model got wrong (a bull filed under horses, a panel with
   no writing on it) were reviewed on contact sheets and removed. Each removal and its reason is in
   [`scripts/corpus-exclude.txt`](scripts/corpus-exclude.txt).
 
@@ -90,7 +94,7 @@ index.html                 page, HUD and styles
 src/field.js               Three.js field: map ↔ timeline layouts, hover, threads, camera flights
 src/main.js                boot, intro, caption, echo strip, time ruler, drift and screensaver modes
 src/sound.js               Web Audio drone, hover tones, leap sweep
-public/corpus.json         290 works: metadata, licence, credit, motif, echoes, motif map
+public/corpus.json         327 marks: metadata, licence, credit, motif, echoes, motif map
 public/art/                self-hosted WebP (1024 px full, 320 px thumbs)
 public/fonts/              Instrument Serif (SIL OFL), self-hosted so the screensaver needs no network
 scripts/build-corpus.mjs   builds the corpus from open-access APIs + local CLIP (cached in .cache/)
@@ -101,11 +105,13 @@ scripts/build-saver.sh     build (and --install) the screensaver for this Mac
 scripts/release-saver.sh   Developer ID signed, notarised HumanBlueprint.saver.zip for a release
 ```
 
-**The corpus** (`npm run corpus`) searches the open-access collections of the Art Institute of
-Chicago, the Cleveland Museum of Art and the Metropolitan Museum of Art for each mark, keeping
-only public-domain (CC0) records with real begin and end years. Cave art comes from public-domain
-and CC0 photos on Wikimedia Commons, a few per site at most. Every image is scored locally
-with CLIP, and up to 24 per mark are picked, spread across eras. Every stage is cached, so
+**The corpus** (`npm run corpus`) draws from open-access archives worldwide — the
+[Wellcome Collection](https://wellcomecollection.org/) (UK), the Art Institute of Chicago, the
+Cleveland Museum of Art, the Metropolitan Museum of Art, and verified open-licensed items on
+[Wikimedia Commons](https://commons.wikimedia.org/) (Public Domain, CC0, CC-BY, and CC-BY-SA)
+covering global rock art, living folk traditions, scientific diagrams, public signage, space
+plaques and contemporary street marks. Every image is scored locally with CLIP, and up to 24 per
+mark are picked across 12 eras from before 10,000 BCE to the 2020s. Every stage is cached, so
 re-running after editing `corpus-exclude.txt` only redoes selection.
 
 <details>
@@ -152,12 +158,13 @@ See [`STATUS.md`](STATUS.md) for evidence, known limits and the next decision. T
 
 ## Credits and licence
 
-Artworks are public domain (CC0) via the open-access programmes of the
+Marks, artifacts and images are open-licensed (Public Domain, CC0, CC-BY, or CC-BY-SA — never
+non-commercial or restricted) via [Wikimedia Commons](https://commons.wikimedia.org/), the
+[Wellcome Collection](https://wellcomecollection.org/pages/Wuw2MSIAACtd3Stq), the
 [Art Institute of Chicago](https://www.artic.edu/open-access), the
 [Cleveland Museum of Art](https://www.clevelandart.org/open-access) and the
-[Metropolitan Museum of Art](https://metmuseum.github.io/),
-and from public-domain and CC0 photos on [Wikimedia Commons](https://commons.wikimedia.org/).
-Every caption names its source, and Commons photos name the photographer. Instrument Serif is by
+[Metropolitan Museum of Art](https://metmuseum.github.io/).
+Every caption names its source, creator/photographer and licence. Instrument Serif is by
 The Instrument Serif Project Authors, under the SIL Open Font License ([`public/fonts/OFL.txt`](public/fonts/OFL.txt)).
 
 Code: [MIT](LICENSE). Security reports: see [`SECURITY.md`](SECURITY.md).

@@ -106,8 +106,8 @@ try {
     amb.on('pageerror', (e) => ambErrors.push(e));
     await amb.goto(`${base}?ambient=1`, { waitUntil: 'domcontentloaded' });
     await until(amb, () => window.__bp?.state().ambient, 15000, 'ambient start');
-    await sleep(6000); // let it make its first flight
-    assert((await amb.evaluate(() => window.__bp.state())).focused, 'Drift did not travel anywhere');
+    // A chapter opens by lighting the mark's oldest work for a few seconds, then flies there.
+    await until(amb, () => window.__bp.state().focused, 15000, 'drift first flight');
     await amb.mouse.move(10, 10);
     await amb.mouse.move(60, 60);
     await until(amb, () => window.__bp.state().ambient === false, 2000, 'ambient exit');
@@ -127,9 +127,16 @@ try {
     assert((await sav.evaluate(() => window.__bp.state())).ambient, 'Saver drift stopped on input');
     await until(sav, () => window.__bp.state().focused && !window.__bp.state().travelling, 15000, 'saver landing');
     assert.equal(await sav.$('#caption .credit a'), null, 'Saver caption offers a link nobody can click');
+    // Drift chapters only move forward in time.
+    const first = (await sav.evaluate(() => window.__bp.state())).focused;
+    await sav.evaluate((id) => { window.__first = id; }, first);
+    await until(sav, () => window.__bp.state().focused !== window.__first && !window.__bp.state().travelling, 20000, 'saver second stop');
+    const second = (await sav.evaluate(() => window.__bp.state())).focused;
+    const years = await sav.evaluate((ids) => fetch('/corpus.json').then((r) => r.json()).then((c) => ids.map((id) => c.works.find((w) => w.id === id).year)), [first, second]);
+    assert(years[1] > years[0], `Drift went back in time: ${years.join(' → ')}`);
     assert.deepEqual(savErrors, []);
 
-    console.log('Smoke test passed: boot with hanging texture, hover, focus, leap, time mode, corpus timeout, drift, screensaver mode.');
+    console.log('Smoke test passed: boot with hanging texture, hover, focus, leap, time mode, corpus timeout, drift, screensaver mode moving forward in time.');
 } finally {
     await browser?.close();
     await server.close();
