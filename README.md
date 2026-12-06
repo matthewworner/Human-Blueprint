@@ -132,6 +132,19 @@ certificate: run `security find-identity -v -p codesigning` and pass the full na
 
 </details>
 
+<details>
+<summary><b>Releasing (maintainer)</b></summary>
+
+1. Bump `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in `screensaver/project.yml` and add a
+   [`CHANGELOG.md`](CHANGELOG.md) entry.
+2. `scripts/release-saver.sh` builds `build/release/HumanBlueprint.saver.zip`: universal, Developer ID
+   signed through Xcode's cloud-managed certificate, notarised with `asc`, stapled.
+3. `gh release create vX.Y.Z build/release/HumanBlueprint.saver.zip --title "The Human Blueprint X.Y.Z"`
+   with notes in the style of [`LAUNCH.md`](LAUNCH.md). The download link above always points at the
+   latest release, so the README needs no edit.
+
+</details>
+
 ## Status
 
 See [`STATUS.md`](STATUS.md) for evidence, known limits and the next decision. The native
@@ -147,4 +160,4 @@ and from public-domain and CC0 photos on [Wikimedia Commons](https://commons.wik
 Every caption names its source, and Commons photos name the photographer. Instrument Serif is by
 The Instrument Serif Project Authors, under the SIL Open Font License ([`public/fonts/OFL.txt`](public/fonts/OFL.txt)).
 
-Code: [MIT](LICENSE).
+Code: [MIT](LICENSE). Security reports: see [`SECURITY.md`](SECURITY.md).

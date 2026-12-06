@@ -4,10 +4,10 @@
 
 ## Stage
 
-**REBUILT, DEEPENED, AND A MAC SCREENSAVER — committed and pushed to `main` on 2026-12-06. The creator likes it ("its great") and expects tweaks over the coming weeks. v1.0.0 release not yet created.**
+**REBUILT, DEEPENED, AND A MAC SCREENSAVER — pushed to `main` on 2026-12-06. GitHub is set up like Orbitor and the v1.0.0 release is drafted with the notarised zip attached; it goes public on the creator's word. The creator likes it ("its great") and expects tweaks over the coming weeks.**
 
 - **2026-12-05:** the creator asked for a fresh look "now the models have improved". The old corpus was a museum keyword search for "rock" with wrong metadata, so the corpus and the experience were both rebuilt (details below).
-- **2026-12-06:** the creator asked to fix the known limits (thin deep time, small motifs, phone rotation) and to turn it into a screensaver published like Orbitor (Nature vs Noise): a public GitHub repo with a signed, notarised `.saver.zip` release. They asked to keep as much of the app's behaviour in the screensaver as possible. The screensaver is built, notarised and installed on this Mac. Committed and pushed to `matthewworner/Human-Blueprint`; creating the release waits on the creator.
+- **2026-12-06:** the creator asked to fix the known limits (thin deep time, small motifs, phone rotation) and to turn it into a screensaver published like Orbitor (Nature vs Noise): a public GitHub repo with a signed, notarised `.saver.zip` release. They asked to keep as much of the app's behaviour in the screensaver as possible. The screensaver is built, notarised and installed on this Mac. Committed and pushed to `matthewworner/Human-Blueprint`. Then, on the creator's "prepare it like the orbitor and get the github ready to release": repo description, `SECURITY.md` with private vulnerability reporting on, `LAUNCH.md` (release notes and launch posts), a README releasing section, stale `RELEASE.md`/`ARCHITECTURE.md` moved to `Docs/` with dated names, and the v1.0.0 release drafted. Publishing it waits on the creator.
 
 ## What it is now
 
@@ -53,6 +53,7 @@
 | Rotation | ✅ | Portrait → landscape → portrait re-lays out the map and reframes the camera |
 | Screensaver in a test host | ✅ | A small Swift host loads the built `.saver`: full screen runs intro → drift → focus → leap with caption, echo strip, ruler and year counter, 290/290 textures, font loaded; preview mode shows just the field; the Options sheet exists. Verified without the host's own occlusion workaround. |
 | Release build | ✅ | Archive and Developer ID export succeeded; notarisation Accepted; stapled; `spctl -a -t install`: accepted, Notarized Developer ID. `build/release/HumanBlueprint.saver.zip`, 21 MB. |
+| Release zip matches the code | ✅ | Unzipped: version 1.0.0 (1), macOS 13+, arm64 + x86_64, staple valid, `spctl` Notarized Developer ID, and its `web/` folder is byte-identical to a fresh `npm run build` of the pushed code. The bundle contains no network URLs except comments inside Three.js. |
 | Installed on this Mac | ✅ | `~/Library/Screen Savers/HumanBlueprint.saver`, beside `NatureVsNoise.saver` |
 | Corpus integrity | ✅ | 290 records, 290 full + 290 thumb files, nothing missing or stale |
 
@@ -69,7 +70,7 @@
 ## Next decision
 
 1. **Look at it:** pick **The Human Blueprint** in System Settings → Screen Saver (under **Other**) and press **Preview**; and `npm run dev` for the browser version.
-2. **Release it, when you say so:** `gh release create v1.0.0 build/release/HumanBlueprint.saver.zip`. The README's download link points at that release and is broken until it exists.
+2. **Publish it, when you say so:** the v1.0.0 draft on GitHub has the notes (from `LAUNCH.md`) and the zip. Press **Publish release** on the releases page, or `gh release edit v1.0.0 --draft=false`. The README's download link works once it is published.
 
 ## History
 

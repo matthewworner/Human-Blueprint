@@ -4,19 +4,21 @@ All notable changes to The Human Blueprint will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [1.0.0] — Deep time and the Mac screensaver, 2026-12-06 (branch `fresh-look`, not yet released)
+## [1.0.0] — Deep time and the Mac screensaver, 2026-12-06
 
 ### Added
 - **macOS screensaver** (`screensaver/`): the web build in a `WKWebView` inside a `ScreenSaverView`, served offline over a private URL scheme. It runs in screensaver mode (`?saver`): drift with nothing to click and no cursor, captions and echo strip shown, a field-only preview tile, an Options sheet for sound and the opening title, a System Settings thumbnail, and a clean exit on macOS 14+.
 - `scripts/build-saver.sh [--install]` (Apple Development signed, for this Mac) and `scripts/release-saver.sh` (Developer ID signed, notarised, stapled `HumanBlueprint.saver.zip`, same route as Orbitor).
 - **Deep time:** the Metropolitan Museum of Art as a third source (with deep-time searches), and public-domain/CC0 photos of cave and megalithic art from Wikimedia Commons (Chauvet, Willendorf, Pech Merle, Lascaux replicas, Cueva de las Manos, Newgrange) with their sites' published dates and photographer credits. Oldest work is now c. 35,000 BCE; the time axis reaches 30,000 BCE.
 - Drift now browses: it hovers a few works, marks the echo it is about to leap to, then leaps.
-- `LICENSE` (MIT, same as Orbitor); README download, install and build-from-source sections, screenshots in `Docs/screenshots/`.
+- `LICENSE` (MIT, same as Orbitor); README download, install, build-from-source and releasing sections, screenshots in `Docs/screenshots/`.
+- `SECURITY.md` (private vulnerability reporting, as Orbitor) and `LAUNCH.md` (release notes and launch posts).
 
 ### Changed
 - Corpus: 201 → 290 works, up to 24 per motif (was 18), 10 eras, per-site caps on cave photos, 134 reviewed exclusions.
 - Instrument Serif is self-hosted (`public/fonts/`, SIL OFL), so nothing loads from the network.
 - Long-run caps for all-night running: travel trail, full-resolution textures (LRU), shader time, visited list.
+- `RELEASE.md` (the unverified 2026-05-16 release) and `ARCHITECTURE.md` (the removed `src/core`) moved to `Docs/` with their dates in the name.
 
 ### Fixed
 - Rotating a phone now re-lays out the map and reframes the camera.
@@ -24,7 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Corpus builder: the Met's retired v1 search, its bot shield (polite cached fetching that waits out blocks and never caches a partial list), Commons rate limits and query-stringed URLs, the Art Institute's image server refusing requests without its header, and downloads that could hang forever on a stalled body.
 - Smoke test hover step re-aims when a work is still flying into place.
 
-## [Unreleased] — Fresh look, 2026-12-05 (branch `fresh-look`)
+## Fresh look, 2026-12-05 (part of 1.0.0)
 
 ### Added
 - `scripts/build-corpus.mjs`: 201-work CC0 motif corpus from the Art Institute of Chicago and Cleveland Museum of Art APIs, CLIP-scored locally, spread across eras, with precomputed same-motif echoes. Exclusions after visual review are in `scripts/corpus-exclude.txt`.
