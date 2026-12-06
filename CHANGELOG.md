@@ -4,7 +4,42 @@ All notable changes to The Human Blueprint will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased] — Revival verified 2026-07-26
+## [1.0.0] — Deep time and the Mac screensaver, 2026-12-06 (branch `fresh-look`, not yet released)
+
+### Added
+- **macOS screensaver** (`screensaver/`): the web build in a `WKWebView` inside a `ScreenSaverView`, served offline over a private URL scheme. It runs in screensaver mode (`?saver`): drift with nothing to click and no cursor, captions and echo strip shown, a field-only preview tile, an Options sheet for sound and the opening title, a System Settings thumbnail, and a clean exit on macOS 14+.
+- `scripts/build-saver.sh [--install]` (Apple Development signed, for this Mac) and `scripts/release-saver.sh` (Developer ID signed, notarised, stapled `HumanBlueprint.saver.zip`, same route as Orbitor).
+- **Deep time:** the Metropolitan Museum of Art as a third source (with deep-time searches), and public-domain/CC0 photos of cave and megalithic art from Wikimedia Commons (Chauvet, Willendorf, Pech Merle, Lascaux replicas, Cueva de las Manos, Newgrange) with their sites' published dates and photographer credits. Oldest work is now c. 35,000 BCE; the time axis reaches 30,000 BCE.
+- Drift now browses: it hovers a few works, marks the echo it is about to leap to, then leaps.
+- `LICENSE` (MIT, same as Orbitor); README download, install and build-from-source sections, screenshots in `Docs/screenshots/`.
+
+### Changed
+- Corpus: 201 → 290 works, up to 24 per motif (was 18), 10 eras, per-site caps on cave photos, 134 reviewed exclusions.
+- Instrument Serif is self-hosted (`public/fonts/`, SIL OFL), so nothing loads from the network.
+- Long-run caps for all-night running: travel trail, full-resolution textures (LRU), shader time, visited list.
+
+### Fixed
+- Rotating a phone now re-lays out the map and reframes the camera.
+- Phone time ruler: first label clipped and labels colliding.
+- Corpus builder: the Met's retired v1 search, its bot shield (polite cached fetching that waits out blocks and never caches a partial list), Commons rate limits and query-stringed URLs, the Art Institute's image server refusing requests without its header, and downloads that could hang forever on a stalled body.
+- Smoke test hover step re-aims when a work is still flying into place.
+
+## [Unreleased] — Fresh look, 2026-12-05 (branch `fresh-look`)
+
+### Added
+- `scripts/build-corpus.mjs`: 201-work CC0 motif corpus from the Art Institute of Chicago and Cleveland Museum of Art APIs, CLIP-scored locally, spread across eras, with precomputed same-motif echoes. Exclusions after visual review are in `scripts/corpus-exclude.txt`.
+- New experience in `src/field.js`, `src/main.js`, `src/sound.js`: motif islands (oldest work at each centre), instant hover echoes, focus view with echo strip, leaps with a rolling year counter, "unfold time" lanes, drift mode, sound, phone layout.
+
+### Removed
+- `src/core/*` (gaze/rupture/thread/audio/personalisation systems), the scraping and generation scripts behind the fabricated records, `public/images.json` + `public/images/`, the settings panel, the WebXR button, and the deps `umap-js`, `@tensorflow/tfjs`, `mongodb`, `node-fetch`, `onnxruntime-web`.
+
+### Fixed
+- `npm test` no longer hangs when the Mac's display is asleep (headless rAF stall).
+
+### Verified
+- `npm test` and `npm run build` (14 modules) pass; live screenshot walkthrough of every state on desktop and a phone viewport.
+
+## [Earlier] — Revival verified 2026-07-26
 
 ### Added
 - `npm test` Puppeteer regression covering ready state, settings, the post-destination rupture callback, hanging texture recovery and hanging metadata failure.

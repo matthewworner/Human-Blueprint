@@ -1,14 +1,14 @@
 # CLAUDE.md
 
-> This file mirrors the Art History section in [`/Users/pro/Projects/Tools/PROJECTS.html`](../Tools/PROJECTS.html). If they conflict, PROJECTS.html wins. Update both together.
+> This file mirrors the Art History section in [`/Users/matthew/Project Files/Tools/project-tracker/PROJECTS.html`](../../Tools/project-tracker/PROJECTS.html). If they conflict, PROJECTS.html wins. Update both together.
 
 ## Project Status
 
-**Description.** “The Human Blueprint” — a spatial computing experience revealing the pattern of human mark-making consciousness across 50,000 years. Three.js web shell with pointer-gaze, rupture and thread mechanics. Boot and a 41-work Met corpus are verified; the visual experience is not.
+**Description.** “The Human Blueprint” — 290 public-domain works (c. 35,000 BCE–1931, cave art to modern) on a map of 13 marks humans keep making (hands, spirals, eyes, serpents, writing…). Hover threads each work to its echoes in other eras; click leaps across time; T unfolds the map into a timeline. Three.js web app, and a macOS screensaver published like Orbitor.
 
-**Status:** 🔵 Idle · **Git:** Yes · `main` · **Last activity:** 2026-08-16 · **Priority:** 4
+**Status:** 🟢 Screensaver ready · publish pending · **Git:** Yes · `fresh-look` (off `visual-pass`, uncommitted, unmerged) · **Last activity:** 2026-12-06 · **Priority:** 4
 
-> ✅ **BOOT VERIFIED / ⚠️ EXPERIENCE UNBUILT.** `npm test`, the production build and a 41-work self-hosted Met corpus pass. A 2026-08-15 attempt to “blow the visitor away” **failed** (slideshow; two pictures and a line) and was **reverted** to `6a48a09`. See `STATUS.md` and `DEVELOPMENT_FAILURES.md`.
+> ✅ **SCREENSAVER BUILT, NOTARISED AND INSTALLED 2026-12-06, PUBLISH PENDING.** Corpus deepened to 290 works (Met + Wikimedia Commons cave art), phone rotation fixed, and a macOS screensaver: notarised `build/release/HumanBlueprint.saver.zip` (spctl: Notarized Developer ID), installed in `~/Library/Screen Savers`. `npm test` passes; desktop and phone screenshot-reviewed. Not yet seen in the real System Settings, and sound not judged by ear. Commit, push to `matthewworner/Human-Blueprint` and the v1.0.0 release wait on the creator. See `STATUS.md`.
 
 **Quick start:**
 ```bash
@@ -18,11 +18,12 @@ npm run dev
 ```
 
 **Key files:**
-- `index.html` — main entry
-- `scripts/smoke-test.js` — browser regression for startup/failure paths/settings/rupture
-- `STATUS.md` — current evidence, dataset reality and next decision
-- `Docs/qa/2026-07-05-fable5-revival-audit.md` — original audit plus implementation correction
-- `DEVELOPMENT_FAILURES.md` — failure history and prevention
-- `visionOS/` — native proof-of-concept stub
+- `src/field.js` / `src/main.js` / `src/sound.js` — the whole app
+- `scripts/build-corpus.mjs` — builds `public/corpus.json` + `public/art/` (museum APIs, Wikimedia Commons, local CLIP)
+- `screensaver/` + `scripts/build-saver.sh` / `scripts/release-saver.sh` — the macOS screensaver, local and notarised builds
+- `scripts/corpus-exclude.txt` — works removed after visual review
+- `scripts/smoke-test.js` — `npm test`
+- `STATUS.md` — evidence, limits, next decision
+- `DEVELOPMENT_FAILURES.md` — failure history and lessons
 
-**Next step.** Experience is unbuilt. Do not present the old 2,041 records as verified artworks. Do not revive the 2026-08-15 presence pile.
+**Next step.** Creator picks The Human Blueprint in System Settings → Screen Saver and previews it (and `npm run dev`). Then, on their word: commit, merge `fresh-look` to `main`, push to `matthewworner/Human-Blueprint`, and `gh release create v1.0.0 build/release/HumanBlueprint.saver.zip`.

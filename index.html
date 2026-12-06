@@ -3,573 +3,194 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
-    <meta http-equiv="X-Frame-Options" content="DENY">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.metmuseum.org https://picsum.photos https://fastly.picsum.photos https://upload.wikimedia.org blob:; connect-src 'self'; worker-src 'self' blob:; ">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:;">
+    <meta name="theme-color" content="#08070a">
+    <meta name="description" content="Hands, spirals, eyes, suns: the marks people have made for thousands of years, arranged by what they look like and connected across time.">
     <title>The Human Blueprint</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2308070a'/%3E%3Cpath d='M16 6a10 10 0 1 0 10 10 7 7 0 1 0-7 7 4 4 0 1 0-4-4' fill='none' stroke='%23f2c27c' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
     <style>
-        /* Apple System Fonts */
+        /* Instrument Serif (SIL OFL 1.1, public/fonts/OFL.txt), self-hosted so the screensaver works offline. */
+        @font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/instrument-serif.woff2') format('woff2'); }
+        @font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/instrument-serif-italic.woff2') format('woff2'); }
         :root {
-            --font-system: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
-            --font-mono: 'SF Mono', SFMono-Regular, ui-monospace, monospace;
-            
-            /* Apple Color Palette */
-            --color-white: rgba(255, 255, 255, 0.86);
-            --color-white-tertiary: rgba(255, 255, 255, 0.3);
-            --color-white-quaternary: rgba(255, 255, 255, 0.18);
-            --color-black: #000000;
-            --color-gray: rgba(255, 255, 255, 0.55);
-            --color-gray-2: rgba(255, 255, 255, 0.36);
-            
-            /* Accent */
-            --accent: rgba(120, 120, 128, 0.4);
-            --accent-blue: #0A84FF;
-            
-            /* Spacing (8pt grid) */
-            --spacing-xs: 4px;
-            --spacing-sm: 8px;
-            --spacing-md: 16px;
-            --spacing-lg: 24px;
-            --spacing-xl: 32px;
-            
-            /* Animation */
-            --duration-fast: 0.2s;
-            --duration-normal: 0.35s;
-            --duration-slow: 0.5s;
-            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+            --bg: #08070a;
+            --ink: rgba(246, 240, 230, 0.92);
+            --ink-2: rgba(246, 240, 230, 0.62);
+            --ink-3: rgba(246, 240, 230, 0.38);
+            --line: rgba(246, 240, 230, 0.14);
+            --gold: #f2c27c;
+            --serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+            --sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            --ease: cubic-bezier(0.16, 1, 0.3, 1);
+            --pad: clamp(16px, 2.4vw, 32px);
         }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+        button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+        #stage { position: fixed; inset: 0; cursor: default; touch-action: none; }
+        #stage.pointing { cursor: pointer; }
+        #stage.dragging { cursor: grabbing; }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        /* Anything with .hud fades out in ambient mode and during the intro. */
+        .hud { transition: opacity 0.9s var(--ease); }
+        body.intro .hud, body.ambient .hud { opacity: 0; pointer-events: none; }
+
+        #brand { position: fixed; top: var(--pad); left: var(--pad); pointer-events: none; }
+        #brand h1 { font-family: var(--serif); font-weight: 400; font-size: 22px; letter-spacing: 0.01em; }
+        #brand p { font-size: 12px; color: var(--ink-3); margin-top: 2px; letter-spacing: 0.02em; }
+
+        #controls { position: fixed; top: var(--pad); right: var(--pad); display: flex; gap: 8px; }
+        .pill { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: rgba(12, 11, 14, 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 8px; transition: color 0.2s, border-color 0.2s, background 0.2s; }
+        .pill:hover, .pill:focus-visible { color: var(--ink); border-color: rgba(246, 240, 230, 0.32); outline: none; }
+        .pill[aria-pressed="true"] { color: var(--bg); background: var(--gold); border-color: var(--gold); }
+        .pill kbd { font: 11px var(--sans); opacity: 0.55; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+        #sound-btn { width: 36px; padding: 0; justify-content: center; }
+        #sound-btn svg { width: 16px; height: 16px; }
+        #sound-btn[aria-pressed="false"] .on, #sound-btn[aria-pressed="true"] .off { display: none; }
+
+        /* Caption: whatever you're hovering or standing in front of. */
+        #caption { position: fixed; left: var(--pad); bottom: calc(var(--pad) + 64px); width: min(380px, calc(100vw - 2 * var(--pad))); pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
+        #caption.show { opacity: 1; transform: none; }
+        #caption .motif { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+        #caption h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.08; margin: 6px 0 8px; text-wrap: balance; }
+        #caption .meta { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+        #caption .credit { font-size: 11px; color: var(--ink-3); margin-top: 8px; }
+        #caption a { color: var(--ink-2); pointer-events: auto; }
+        body.focused #caption { pointer-events: auto; }
+
+        /* Echo strip: a focused work's nearest look-alikes, oldest to newest. */
+        #echoes { position: fixed; right: var(--pad); bottom: calc(var(--pad) + 64px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; opacity: 0; pointer-events: none; transition: opacity 0.4s var(--ease); }
+        body.focused #echoes { opacity: 1; pointer-events: auto; }
+        body.ambient #echoes { opacity: 0; pointer-events: none; }
+        #echoes .label { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
+        #echo-list { display: flex; gap: 8px; }
+        .echo { width: 72px; text-align: left; opacity: 0.8; transition: opacity 0.2s, transform 0.3s var(--ease); }
+        .echo:hover, .echo:focus-visible { opacity: 1; transform: translateY(-3px); outline: none; }
+        .echo img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; display: block; border: 1px solid var(--line); background: #15131a; }
+        .echo:hover img, .echo:focus-visible img { border-color: var(--gold); }
+        .echo span { display: block; font-size: 11px; color: var(--ink-2); margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+        /* Soft shade behind the HUD so text stays legible over artworks. */
+        #shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(8,7,10,0.72), rgba(8,7,10,0) 120px), linear-gradient(to top, rgba(8,7,10,0.85), rgba(8,7,10,0) 240px); }
+        body.intro #shade, body.intro #caption, body.intro #labels { opacity: 0; }
+        #labels { transition: opacity 1.2s var(--ease); }
+        body.ambient #caption .credit { display: none; }
+
+        /* Screensaver (?saver): drift with the full display, minus anything to click. */
+        body.saver #controls, body.saver #hint { display: none; }
+        body.saver.ambient #brand, body.saver.ambient #ruler { opacity: 1; }
+        body.saver.ambient.time #ruler { opacity: 0; }
+        body.saver.ambient.focused #echoes { opacity: 1; }
+        body.saver.ambient #caption .credit { display: block; }
+        body.saver, body.saver * { cursor: none !important; }
+        .echo.next { opacity: 1; transform: translateY(-3px); }
+        .echo.next img { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(242, 194, 124, 0.35); }
+        /* The small System Settings thumbnail: just the field. */
+        body.preview #brand, body.preview #caption, body.preview #echoes, body.preview #ruler, body.preview #labels, body.preview #travel, body.preview #shade { display: none; }
+
+        /* Time ruler: where in 10,000 years the thing you're looking at sits. */
+        #ruler { position: fixed; left: var(--pad); right: var(--pad); bottom: var(--pad); height: 40px; pointer-events: none; }
+        #ruler svg { width: 100%; height: 100%; overflow: visible; }
+        body.time #ruler { opacity: 0; }
+        #ruler text { font: 10px var(--sans); fill: var(--ink-3); letter-spacing: 0.04em; }
+
+        /* The year counter that rolls while you travel. */
+        #travel { position: fixed; left: 0; right: 0; top: 14vh; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.5s var(--ease); }
+        #travel.show { opacity: 1; }
+        #travel-year { font-family: var(--serif); font-size: clamp(64px, 11vw, 148px); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; text-shadow: 0 0 40px rgba(0, 0, 0, 0.8); }
+        #travel-gap { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-top: 10px; text-shadow: 0 0 20px rgba(0, 0, 0, 0.9); }
+
+        /* Labels pinned to positions in the 3D field. */
+        #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+        .tag { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; transition: opacity 0.6s var(--ease); }
+        .tag.cluster { font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink); text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 18px #000; }
+        .tag.lane { font-family: var(--serif); font-size: 18px; color: var(--ink); text-shadow: 0 0 8px #000; }
+        .tag.era { font-size: 10px; letter-spacing: 0.08em; color: var(--ink-3); }
+        .tag.echo-date { font-size: 12px; color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0, 0, 0, 1), 0 0 2px rgba(0, 0, 0, 1); }
+
+        #hint { position: fixed; left: 50%; bottom: calc(var(--pad) + 52px); transform: translateX(-50%); font-size: 12px; color: var(--ink-3); letter-spacing: 0.02em; pointer-events: none; white-space: nowrap; transition: opacity 0.8s var(--ease); }
+        body.focused #hint, body.used #hint { opacity: 0; }
+
+        /* Intro: two lines over black, then the field assembles. */
+        #intro { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 18px; pointer-events: none; padding: 0 var(--pad); }
+        #intro p { font-family: var(--serif); font-size: clamp(26px, 3.6vw, 46px); line-height: 1.15; opacity: 0; transform: translateY(8px); transition: opacity 1.4s var(--ease), transform 1.4s var(--ease); text-wrap: balance; }
+        #intro p.small { font-family: var(--sans); font-size: 13px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
+        #intro p.show { opacity: 1; transform: none; }
+        body:not(.intro) #intro { opacity: 0; transition: opacity 1s; }
+
+        #loading { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 14px; background: var(--bg); z-index: 10; transition: opacity 0.8s var(--ease); }
+        #loading.hidden { opacity: 0; pointer-events: none; }
+        #loading .bar { width: 160px; height: 1px; background: var(--line); overflow: hidden; margin: 0 auto; }
+        #loading .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width 0.3s; }
+        #loading-text { font-size: 12px; color: var(--ink-3); letter-spacing: 0.06em; }
+        #loading button { margin-top: 8px; padding: 10px 20px; border-radius: 18px; background: var(--ink); color: var(--bg); }
+
+        @media (max-width: 720px) {
+            #controls { top: calc(var(--pad) + 46px); left: var(--pad); right: auto; }
+            .pill { height: 32px; font-size: 12px; padding: 0 12px; }
+            #sound-btn { width: 32px; }
+            #ruler .minor, #ruler .mid { display: none; }
+            #ruler .first { text-anchor: start; }
+            #echoes { left: var(--pad); right: auto; align-items: flex-start; top: calc(var(--pad) + 92px); bottom: auto; }
+            .echo, .echo img { width: 54px; } .echo img { height: 54px; }
+            #caption h2 { font-size: 22px; }
+            #hint { display: none; }
+            .pill kbd { display: none; }
         }
-
-        html, body {
-            height: 100%;
-            overflow: hidden;
-            font-family: var(--font-system);
-            background: var(--color-black);
-            color: var(--color-white);
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
-
-        /* Subtle grain texture overlay */
-        body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-            opacity: 0.03;
-            pointer-events: none;
-            z-index: 9999;
-        }
-
-        #canvas-container {
-            width: 100vw;
-            height: 100vh;
-            position: fixed;
-            top: 0;
-            left: 0;
-            cursor: crosshair;
-        }
-
-        #canvas-container:active {
-            cursor: none;
-        }
-
-        #info {
-            position: fixed;
-            bottom: var(--spacing-lg);
-            left: var(--spacing-lg);
-            font-size: 12px;
-            font-weight: 500;
-            opacity: 0.7;
-            pointer-events: none;
-            z-index: 100;
-            line-height: 1.5;
-        }
-
-        #info div {
-            margin-bottom: 2px;
-        }
-
-        #info-phase {
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        #info-instructions {
-            opacity: 0.6;
-        }
-
-        #info-status {
-            font-family: var(--font-mono);
-            font-size: 11px;
-            opacity: 0.4;
-            margin-top: var(--spacing-xs);
-        }
-
-        /* Ambient/screensaver mode: fade the chrome, leave the canvas and the
-           tooltip (reused for ambient title reveals) untouched. */
-        #info,
-        #settings-toggle,
-        #xr-button {
-            transition: opacity var(--duration-slow) var(--ease-out);
-        }
-
-        body.ambient #info,
-        body.ambient #settings-toggle,
-        body.ambient #xr-button {
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        #xr-button {
-            position: fixed;
-            bottom: var(--spacing-lg);
-            right: var(--spacing-lg);
-            padding: var(--spacing-sm) var(--spacing-md);
-            background: var(--color-white-quaternary);
-            border: none;
-            border-radius: 18px;
-            color: var(--color-white);
-            font-size: 13px;
-            font-family: var(--font-system);
-            font-weight: 500;
-            cursor: pointer;
-            z-index: 100;
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            transition: transform var(--duration-fast) var(--ease-spring),
-                        background var(--duration-fast) ease;
-            will-change: transform;
-        }
-
-        #xr-button:hover {
-            background: var(--color-white-tertiary);
-        }
-
-        #xr-button:active {
-            transform: scale(0.96);
-        }
-
-        #xr-button:disabled {
-            opacity: 0.35;
-            cursor: not-allowed;
-        }
-
-        #settings-toggle {
-            position: fixed;
-            bottom: var(--spacing-lg);
-            right: 120px;
-            width: 44px;
-            height: 44px;
-            background: var(--color-white-quaternary);
-            border: none;
-            border-radius: 50%;
-            color: var(--color-white);
-            cursor: pointer;
-            z-index: 100;
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            transition: transform var(--duration-fast) var(--ease-spring),
-                        background var(--duration-fast) ease;
-            will-change: transform;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-        }
-
-        #settings-toggle:hover {
-            background: var(--color-white-tertiary);
-        }
-
-        #settings-toggle:active {
-            transform: scale(0.92);
-        }
-
-        #loading {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 15px;
-            font-weight: 500;
-            z-index: 1000;
-            color: var(--color-white);
-            opacity: 0;
-            animation: fadeIn 0.5s var(--ease-out) forwards;
-            text-align: center;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translate(-50%, -45%); }
-            to { opacity: 1; transform: translate(-50%, -50%); }
-        }
-
-        /* Apple-style loading dots */
-        .loading-dots {
-            display: inline-flex;
-            gap: 6px;
-            margin-top: 12px;
-        }
-
-        .loading-dots span {
-            width: 6px;
-            height: 6px;
-            background: var(--color-white);
-            border-radius: 50%;
-            opacity: 0.4;
-            animation: pulse 1.4s ease-in-out infinite;
-        }
-
-        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
-        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 0.4; transform: scale(0.8); }
-            50% { opacity: 1; transform: scale(1); }
-        }
-
-        .hidden {
-            opacity: 0 !important;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
-        }
-
-        /* Image tooltip - Apple style */
-        #tooltip {
-            position: fixed;
-            top: var(--spacing-lg);
-            left: 50%;
-            transform: translateX(-50%) translateY(-10px);
-            background: rgba(28, 28, 30, 0.95);
-            backdrop-filter: blur(40px);
-            -webkit-backdrop-filter: blur(40px);
-            border-radius: 14px;
-            padding: var(--spacing-md) var(--spacing-lg);
-            font-size: 14px;
-            z-index: 200;
-            max-width: 340px;
-            text-align: center;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity var(--duration-normal) var(--ease-out),
-                        transform var(--duration-normal) var(--ease-spring);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4),
-                        0 0 0 0.5px rgba(255, 255, 255, 0.1);
-        }
-
-        #tooltip.visible {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-
-        #tooltip-title {
-            font-weight: 600;
-            margin-bottom: 4px;
-            color: var(--color-white);
-            font-size: 15px;
-        }
-
-        #tooltip-meta {
-            color: var(--color-gray);
-            font-size: 13px;
-        }
-
-        #tooltip-detail {
-            color: var(--color-gray);
-            font-size: 12px;
-            margin-top: 2px;
-        }
-
-        #tooltip-era {
-            margin-top: 6px;
-            font-size: 11px;
-            color: var(--color-gray-2);
-            font-family: var(--font-mono);
-        }
-
-        /* Settings panel - Apple style */
-        #settings-panel {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) scale(0.96);
-            background: rgba(28, 28, 30, 0.95);
-            backdrop-filter: blur(40px);
-            -webkit-backdrop-filter: blur(40px);
-            border-radius: 20px;
-            padding: var(--spacing-lg);
-            min-width: 320px;
-            max-width: 90vw;
-            z-index: 300;
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-            transition: opacity var(--duration-normal) var(--ease-out),
-                        transform var(--duration-normal) var(--ease-spring),
-                        visibility var(--duration-normal);
-            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.5),
-                        0 0 0 0.5px rgba(255, 255, 255, 0.1);
-        }
-
-        #settings-panel.visible {
-            opacity: 1;
-            visibility: visible;
-            pointer-events: auto;
-            transform: translate(-50%, -50%) scale(1);
-        }
-
-        #settings-panel h2 {
-            font-size: 18px;
-            font-weight: 600;
-            margin-bottom: var(--spacing-lg);
-            color: var(--color-white);
-            text-align: center;
-        }
-
-        .settings-group {
-            margin-bottom: var(--spacing-lg);
-        }
-
-        .settings-group label {
-            display: block;
-            font-size: 13px;
-            font-weight: 500;
-            color: var(--color-white);
-            margin-bottom: var(--spacing-sm);
-        }
-
-        .settings-group input[type="range"] {
-            width: 100%;
-            height: 28px;
-            -webkit-appearance: none;
-            background: transparent;
-            cursor: pointer;
-        }
-
-        .settings-group input[type="range"]::-webkit-slider-runnable-track {
-            height: 4px;
-            background: var(--color-white-quaternary);
-            border-radius: 2px;
-        }
-
-        .settings-group input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 28px;
-            height: 28px;
-            background: var(--color-white);
-            border-radius: 50%;
-            margin-top: -12px;
-            cursor: pointer;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-            transition: transform var(--duration-fast) var(--ease-spring);
-        }
-
-        .settings-group input[type="range"]:active::-webkit-slider-thumb {
-            transform: scale(1.1);
-        }
-
-        .settings-value {
-            font-size: 12px;
-            color: var(--color-gray);
-            margin-top: var(--spacing-xs);
-            text-align: right;
-        }
-
-        .settings-toggle {
-            font-size: 13px;
-            padding: var(--spacing-sm) var(--spacing-md);
-            background: var(--color-white-quaternary);
-            border: none;
-            border-radius: 12px;
-            color: var(--color-white);
-            cursor: pointer;
-            font-family: var(--font-system);
-            transition: background var(--duration-fast) ease;
-        }
-
-        .settings-toggle:hover {
-            background: var(--color-white-tertiary);
-        }
-
-        #settings-close {
-            position: absolute;
-            top: var(--spacing-sm);
-            right: var(--spacing-sm);
-            width: 32px;
-            height: 32px;
-            background: var(--color-white-quaternary);
-            border: none;
-            border-radius: 50%;
-            color: var(--color-white);
-            font-size: 18px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform var(--duration-fast) var(--ease-spring),
-                        background var(--duration-fast) ease;
-        }
-
-        #settings-close:hover {
-            background: var(--color-white-tertiary);
-        }
-
-        #settings-close:active {
-            transform: scale(0.9);
-        }
-
-        /* Toggle switch - Apple style */
-        .toggle-switch {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .toggle-switch input {
-            position: absolute;
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .toggle-slider {
-            position: relative;
-            width: 51px;
-            height: 31px;
-            background-color: var(--color-white-quaternary);
-            border-radius: 16px;
-            cursor: pointer;
-            transition: background-color var(--duration-fast) ease;
-        }
-
-        .toggle-slider::after {
-            content: "";
-            position: absolute;
-            top: 2px;
-            left: 2px;
-            width: 27px;
-            height: 27px;
-            background-color: white;
-            border-radius: 50%;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-            transition: transform var(--duration-fast) var(--ease-spring);
-        }
-
-        input:checked + .toggle-slider {
-            background-color: var(--accent-blue);
-        }
-
-        input:checked + .toggle-slider::after {
-            transform: translateX(20px);
-        }
-
-        /* Animation utilities */
         @media (prefers-reduced-motion: reduce) {
-            * {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }
-        }
-
-        /* High contrast mode support */
-        @media (prefers-contrast: high) {
-            :root {
-                --color-white: #ffffff;
-                --color-gray: rgba(255, 255, 255, 0.7);
-            }
-        }
-
-        /* Subtle grid overlay for debugging (can be toggled) */
-        #debug-grid {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            pointer-events: none;
-            z-index: 50;
-            opacity: 0.02;
-            background-image:
-                linear-gradient(rgba(240, 240, 240, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(240, 240, 240, 0.1) 1px, transparent 1px);
-            background-size: 50px 50px;
-            display: none; /* Hidden by default */
+            * { transition-duration: 0.01ms !important; }
         }
     </style>
 </head>
-<body>
-    <!-- Accessibility: Skip to main content link -->
-    <a href="#canvas-container" class="hidden" style="position:absolute;left:-9999px;" onclick="this.remove()">Skip to main content</a>
-    <div id="canvas-container" role="application" aria-label="The Human Blueprint - Interactive art history experience"></div>
-    <div id="debug-grid"></div>
-    <div id="loading">Loading Human Blueprint...</div>
-    <div id="info">
-        <div id="info-phase">Loading...</div>
-        <div id="info-instructions">Preparing your journey through art history</div>
-        <div id="info-status"></div>
+<body class="intro">
+    <div id="stage" role="application" aria-label="A field of artworks arranged by visual similarity. Hover or tap a work to see its echoes across time; click to travel to one."></div>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="shade"></div>
+
+    <div id="intro" aria-live="polite">
+        <p id="intro-1"></p>
+        <p id="intro-2" class="small"></p>
     </div>
-    <div id="tooltip">
-        <div id="tooltip-title"></div>
-        <div id="tooltip-meta"></div>
-        <div id="tooltip-detail"></div>
-        <div id="tooltip-era"></div>
+
+    <header id="brand" class="hud">
+        <h1>The Human Blueprint</h1>
+        <p>Every mark is an echo.</p>
+    </header>
+
+    <div id="controls" class="hud">
+        <button id="time-btn" class="pill" aria-pressed="false">Unfold time <kbd>T</kbd></button>
+        <button id="tour-btn" class="pill" aria-pressed="false">Drift <kbd>D</kbd></button>
+        <button id="sound-btn" class="pill" aria-pressed="false" aria-label="Sound">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg>
+        </button>
     </div>
-    <button id="xr-button" disabled aria-label="Enter virtual reality">VR</button>
-    <button id="settings-toggle" aria-label="Settings">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-    </button>
-    <div id="settings-panel">
-        <button id="settings-close" aria-label="Close">×</button>
-        <h2>Settings</h2>
-        
-        <div class="settings-group">
-            <label for="setting-volume">Audio Volume</label>
-            <input type="range" id="setting-volume" min="0" max="100" value="50" aria-describedby="setting-volume-value">
-            <div class="settings-value" id="setting-volume-value">50%</div>
-        </div>
-        
-        <div class="settings-group">
-            <label for="setting-intensity">Visual Intensity</label>
-            <input type="range" id="setting-intensity" min="0" max="100" value="50" aria-describedby="setting-intensity-value">
-            <div class="settings-value" id="setting-intensity-value">50%</div>
-        </div>
-        
-        <div class="settings-group">
-            <label for="setting-speed">Transition Speed</label>
-            <input type="range" id="setting-speed" min="0" max="100" value="50" aria-describedby="setting-speed-value">
-            <div class="settings-value" id="setting-speed-value">50%</div>
-        </div>
-        
-        <div class="settings-group">
-            <label for="setting-path">Show Path Trail</label>
-            <label class="toggle-switch">
-                <input type="checkbox" id="setting-path" checked>
-                <span class="toggle-slider" role="switch" aria-checked="true"></span>
-            </label>
-        </div>
-        
-        <div class="settings-group">
-            <label for="setting-dwell">Dwell Time</label>
-            <input type="range" id="setting-dwell" min="1" max="10" value="3" aria-describedby="setting-dwell-value">
-            <div class="settings-value" id="setting-dwell-value">3 seconds</div>
-        </div>
+
+    <section id="caption" aria-live="polite">
+        <div class="motif"></div>
+        <h2></h2>
+        <div class="meta"></div>
+        <div class="credit"></div>
+    </section>
+
+    <section id="echoes" class="hud" aria-label="Echoes across time">
+        <div class="label">Echoes across time</div>
+        <div id="echo-list"></div>
+    </section>
+
+    <div id="hint" class="hud">Hover a work to see its echoes &nbsp;·&nbsp; click to travel to the furthest one &nbsp;·&nbsp; scroll to zoom, drag to move</div>
+
+    <div id="ruler" class="hud" aria-hidden="true"></div>
+
+    <div id="travel" aria-live="polite">
+        <div id="travel-year"></div>
+        <div id="travel-gap"></div>
     </div>
+
+    <div id="loading">
+        <div id="loading-text">Gathering marks</div>
+        <div class="bar"><i id="loading-bar"></i></div>
+    </div>
+
     <script type="module" src="/src/main.js"></script>
 </body>
 </html>
-

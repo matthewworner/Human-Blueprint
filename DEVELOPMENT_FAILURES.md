@@ -1,6 +1,43 @@
 # The Human Blueprint - Project History
 
-**Last Updated:** 2026-08-16
+**Last Updated:** 2026-12-06
+
+## 2026-12-06: Deep time, rotation, and a macOS screensaver (branch `fresh-look`)
+
+**Ask:** fix the limits the rebuild left (thin deep time, small motifs, phone rotation), and make it a screensaver published like NatureVsNoise (github.com/matthewworner/Orbitor), keeping as much of the experience as possible.
+
+**What went wrong along the way, and the fixes:**
+- **The Met's search API was retired.** `/public/collection/v1/search` returns `410 Gone` since 2026-10-01; the replacement is `/v1.1/search` (same shape, paginated with `limit`). The 410 body says so. Read error bodies before assuming the network is down.
+- **The Met's bot shield blocks bursts, then everything.** Four parallel object requests worked for about 100 calls, then every request, even a single curl, got `403` for several minutes. This is likely what looked like "Met unreachable" on 2026-12-05. Fix: one request every 1.5 s, every response cached on disk, blocks waited out, and a partial result never cached (so a re-run resumes, it doesn't restart).
+- **Wikimedia Commons rate-limits too (429), and its category tree is not a topic tree.** Recursing one level into "Cave of Altamira" pulled in the categories of a 19th-century archaeologist, maps and a museum: portrait photos would have been dated 14,500 BCE. Fix: list each site's subcategories once and name the art categories explicitly (replica categories are kept but titled "(replica)").
+- **Commons files carry no artwork date.** Each site gets one accepted approximate date, from its Wikipedia article, written down in `build-corpus.mjs`. Sites whose art spans tens of millennia (Ubirr, Tassili n'Ajjer) were left out: no single photo there can be dated.
+- **WebKit stops painting a window it thinks nobody can see.** Testing the `.saver` in a test host, the page loaded (201 textures, font) but the snapshot showed the loading screen and timers barely ran. The Mac's display was asleep and locked; WebKit had marked the window occluded. A screensaver host window can look the same to WebKit, so the saver turns off WebKit's occlusion detection (guarded SPI, no-op if removed). Lesson: when a page "loads but doesn't move", check display sleep and occlusion before the code.
+- **A download timeout that stops at the headers is no timeout.** `fetchRetry` cleared its 30 s abort once the response headers arrived; a Met image body then stalled and hung the build for over an hour (killed at the 2-hour limit). `fetchBuffer` now times the whole body.
+- **Three silent download failures, found only on contact sheets:** Commons file URLs gained a `?utm_…` query that broke the built thumbnail paths (132 of 140 cave photos never scored); AIC's image server returns `403` without its `AIC-User-Agent` header, which the new downloader had dropped; and a new "landscape photograph" negative prompt quietly cut trees from 18 to 11 and waves from 12 to 8. Lesson: after any pipeline change, compare per-motif counts and source counts with the last run before trusting the output.
+- **Long runs leak if nothing is capped.** Drift added one trail line per hop forever and kept every full-resolution texture it visited. A screensaver runs for hours, so both are now capped (40 trail lines, 16 full textures).
+- **CLIP calls every cave animal a horse.** Each review round that excluded a Commons cave photo pulled in the next one from the same site: bulls, rhinos, a hyena, a bison, a stalactite postcard. Excluding them one at a time would never end. Fix: a per-site cap (`max`), and Altamira dropped. Lesson: when refills keep failing the same way, fix the source, not the next pick.
+- **macOS 26.5+ won't load an ad-hoc signed screensaver.** The first install used the build's ad-hoc signature. It would have sat in the list and never run. Orbitor's README already said so. `build-saver.sh` now signs with the Apple Development certificate. Lesson: read the sibling project's notes before repeating its work.
+
+## 2026-12-05: Fresh look — corpus and experience rebuilt (branch `fresh-look`)
+
+**Ask:** "look at this app, improve it and make it awesome, as the models have improved."
+
+**What looking first found:** `visual-pass` still rendered 41 specks in a black void. A contact sheet of the corpus showed the deeper problem: it was a keyword search for "rock" (scholar's rocks, rock crystal, *Cannon Rock*), and three records labelled "Rock Art, ca. 10,000 BCE" were actually a Chinese scroll, an engraving and a French drawing. No rendering could make that corpus show "the same marks across millennia".
+
+**Result:** a 201-work CC0 motif corpus (AIC + Cleveland, CLIP-scored, two visual review passes, 44 recorded exclusions) and a new ~1,100-line experience: motif islands, instant echo threads, leaps with a rolling year counter, an "unfold time" timeline, drift mode, sound, phone support. Detail and evidence in `STATUS.md`.
+
+**What went wrong along the way, and the fixes:**
+- **Headless Chrome stalled with no error.** `requestAnimationFrame` never fired, even on a blank page, so screenshots hung. The cause: on macOS, headless Chrome takes its frame clock from the display, which was asleep. Fix: `--disable-gpu-vsync --disable-frame-rate-limit` in `npm test`. Without it, the smoke test fails whenever the screen is off.
+- **CLIP clusters by medium, not by motif.** A pure image-embedding layout split the field into "photographed objects" and "prints". Blending motif scores into the similarity, and laying the map out by motif, fixed it. Measured: same-motif echoes went from 53% to 100%.
+- **Dimming in linear light is weaker than it looks.** A 0.16 multiplier reads as about 45% on screen; it needs about 0.035.
+- **Touch taps were cleared instantly.** The browser fires `pointerleave` after `pointerup` on touch, and the hover-clearing handler wiped the tap's preview. Hover now listens only to mouse pointers.
+- **The opening shot was off-centre.** The camera target was hard-coded to the origin while the camera framed the layout's centre.
+
+**Lessons:**
+- Look at the *data* as well as the pixels: one contact sheet exposed a corpus problem that three code passes had worked around.
+- Automated CLIP labels need a human-style review; about 20% of the first picks were wrong (hand axes tagged "hand", helmets tagged "face").
+- Each fix above was found by screenshotting the real app, not by reading code.
+
 
 ## 2026-08-16: Visual "blow my mind" pass, take two — root-caused instead of decorated
 

@@ -2,158 +2,134 @@ import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer';
 import { createServer } from 'vite';
 
-const server = await createServer({
-    logLevel: 'error',
-    server: { host: '127.0.0.1', port: 0, open: false }
-});
+// Browser regression for The Human Blueprint: boot with a hanging artwork,
+// hover → echoes, click → focus, space → leap through time, unfold time,
+// corpus timeout, and drift (ambient) mode entering and exiting.
+
+const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, open: false } });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(page, fn, ms = 8000, label = 'condition') {
+    for (let t = 0; t < ms; t += 100) {
+        const v = await page.evaluate(fn);
+        if (v) return v;
+        await sleep(100);
+    }
+    throw new Error(`Timed out waiting for ${label}`);
+}
 
 let browser;
 try {
     await server.listen();
-    const address = server.httpServer.address();
-    assert(address && typeof address !== 'string');
+    const { port } = server.httpServer.address();
+    const base = `http://127.0.0.1:${port}/`;
+    // Without these, headless Chrome on macOS takes its frame clock from the display and stalls while it sleeps.
+    browser = await puppeteer.launch({ headless: true, args: ['--disable-gpu-vsync', '--disable-frame-rate-limit'] });
 
-    browser = await puppeteer.launch({ headless: true });
+    // --- Main path, with the first artwork request held forever ---
     const page = await browser.newPage();
-    const pageErrors = [];
-    let heldArtworkRequest = null;
-    let artworkRequestCount = 0;
-    let ruptureObserved = false;
-
-    page.on('pageerror', (error) => pageErrors.push(error));
+    await page.setViewport({ width: 1280, height: 800 });
+    const errors = [];
+    let held = null;
+    let artRequests = 0;
+    page.on('pageerror', (e) => errors.push(e));
     await page.setRequestInterception(true);
-    page.on('request', (request) => {
-        // Treat local artwork textures as the requests worth exercising. Hold the
-        // first one forever (never settles) to prove the texture timeout still
-        // protects startup; let the rest through so the LOD queue recovers.
-        const isArtwork = request.resourceType() === 'image' && /\/images\/[^/]+\.webp$/.test(request.url());
-        if (!isArtwork) {
-            request.continue();
-        } else if (!heldArtworkRequest) {
-            artworkRequestCount++;
-            heldArtworkRequest = request.url();
-        } else {
-            artworkRequestCount++;
-            request.continue();
-        }
+    page.on('request', (req) => {
+        if (!/\/art\/.+\.webp$/.test(req.url())) return req.continue();
+        artRequests++;
+        if (!held) held = req.url(); else req.continue();
     });
-
     const ready = new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Blueprint did not become ready within 10 seconds')), 10000);
-        page.once('pageerror', (error) => {
-            clearTimeout(timeout);
-            reject(error);
-        });
-        page.on('console', (message) => {
-            if (message.text().startsWith('RUPTURE triggered:')) {
-                ruptureObserved = true;
-            }
-            if (message.text() === 'Blueprint ready.') {
-                clearTimeout(timeout);
-                resolve();
-            }
-        });
+        const t = setTimeout(() => reject(new Error('Not ready within 15 s')), 15000);
+        page.on('console', (m) => { if (m.text() === 'Blueprint ready.') { clearTimeout(t); resolve(); } });
     });
-
-    await page.goto(`http://127.0.0.1:${address.port}/`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${base}?skipintro`, { waitUntil: 'domcontentloaded' });
     await ready;
-    // Point at a real artwork rather than a fixed coordinate: with a sparse
-    // corpus the screen centre may be empty.
-    let target = null;
-    for (let i = 0; i < 60 && !target; i++) {
-        target = await page.evaluate(() => window.__bpPointAtArtwork?.() ?? null);
-        if (!target) await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    assert(target, 'No artwork was available to gaze at');
-    await page.mouse.move(target.x, target.y);
-    for (let i = 0; i < 60 && !heldArtworkRequest; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    for (let i = 0; i < 100 && !ruptureObserved; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    assert(ruptureObserved, 'The gaze-to-rupture path did not fire');
-    assert.deepEqual(pageErrors, []);
+    assert(held, 'Did not exercise a hanging artwork request');
+    const boot = await page.evaluate(() => window.__bp.state());
+    assert(boot.works >= 100, `Expected a real corpus, got ${boot.works} works`);
+    assert.equal(boot.loaded, boot.works - 1, 'Every texture except the held one should load');
+    assert.equal(await page.$eval('#loading', (el) => el.classList.contains('hidden')), true);
 
-    await page.click('#settings-toggle');
-    await page.waitForSelector('#settings-panel.visible');
-    for (let i = 0; i < 120 && artworkRequestCount < 2; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
+    await sleep(3500); // let the field assemble
+    // Works still flying into place can slide out from under the pointer, so re-aim a few times.
+    let target, hovered = null;
+    for (let i = 0; i < 5 && !hovered; i++) {
+        target = await page.evaluate(() => window.__bp.pointAt());
+        assert(target, 'No artwork on screen to point at');
+        await page.mouse.move(target.x, target.y, { steps: 4 });
+        hovered = await until(page, () => window.__bp.state().hovered, 1500, 'hover').catch(() => null);
     }
-    assert.deepEqual(pageErrors, []);
-    // At least one real artwork texture must land on a plane (not just placeholders).
-    let loaded = 0;
-    for (let i = 0; i < 120 && !loaded; i++) {
-        loaded = await page.evaluate(() => window.__bpLoadedTextureCount?.() ?? 0);
-        if (!loaded) await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    assert(loaded > 0, 'No artwork texture loaded onto a plane');
-    const state = await page.evaluate(() => ({
-        loadingHidden: document.querySelector('#loading')?.classList.contains('hidden'),
-        artworkCount: document.querySelector('#info-status')?.textContent,
-        tooltipTitle: document.querySelector('#tooltip-title')?.textContent,
-        canvasCount: document.querySelectorAll('#canvas-container canvas').length
-    }));
+    assert(hovered, 'Pointing at a work never hovered it');
+    const caption = await page.$eval('#caption h2', (el) => el.textContent);
+    assert(caption, 'Caption empty on hover');
 
-    assert.equal(state.loadingHidden, true);
-    const expectedCount = await page.evaluate(() => fetch('/images.json').then(r => r.json()).then(a => a.length));
-    assert.match(state.artworkCount, new RegExp(String(expectedCount)));
-    assert(state.tooltipTitle, 'Tooltip metadata was empty');
-    assert.doesNotMatch(state.tooltipTitle, /^generated_/);
-    assert.equal(state.canvasCount, 1);
-    assert(heldArtworkRequest, 'The test did not exercise a hanging artwork request');
-    assert(artworkRequestCount > 1, 'The texture queue did not recover after the hanging request timed out');
+    await page.mouse.click(target.x, target.y);
+    await until(page, () => window.__bp.state().focused && !window.__bp.state().travelling, 6000, 'focus');
+    const focused = (await page.evaluate(() => window.__bp.state())).focused;
+    assert.equal(focused, hovered, 'Click should focus the hovered work');
+    assert((await page.$$('#echo-list .echo')).length > 0, 'Echo strip empty');
 
-    const failedPage = await browser.newPage();
+    await page.keyboard.press('Space');
+    await until(page, () => document.querySelector('#travel.show') && document.querySelector('#travel-year').textContent, 3000, 'year counter');
+    await until(page, () => !window.__bp.state().travelling, 8000, 'leap to land');
+    const leapt = (await page.evaluate(() => window.__bp.state())).focused;
+    assert.notEqual(leapt, focused, 'Leap did not move to an echo');
+    const echoes = await page.evaluate((id) => fetch('/corpus.json').then((r) => r.json()).then((c) => c.works.find((w) => w.id === id).echoes), focused);
+    assert(echoes.includes(leapt), 'Leap target is not one of the echoes');
+
+    await page.keyboard.press('Escape');
+    await until(page, () => !window.__bp.state().focused && !window.__bp.state().travelling, 4000, 'overview');
+    await page.keyboard.press('t');
+    await until(page, () => window.__bp.state().mode === 'time', 1000, 'time mode');
+    await sleep(3000);
+    await page.keyboard.press('t');
+    await until(page, () => window.__bp.state().mode === 'similar', 1000, 'similarity mode');
+    assert(artRequests > 100, 'Texture loading did not continue past the held request');
+    assert.deepEqual(errors, []);
+    await page.close();
+
+    // --- Corpus request that never settles: must show the error, never a false ready ---
+    const failed = await browser.newPage();
     let falseReady = false;
-    failedPage.on('console', (message) => {
-        if (message.text() === 'Blueprint ready.') falseReady = true;
-    });
-    await failedPage.setRequestInterception(true);
-    failedPage.on('request', (request) => {
-        if (!request.url().endsWith('/images.json')) request.continue(); // Hold metadata forever; AbortSignal must end it.
-    });
-    await failedPage.goto(`http://127.0.0.1:${address.port}/`, { waitUntil: 'domcontentloaded' });
-    await failedPage.waitForFunction(() => document.querySelector('#loading')?.textContent.includes('Unable to Load'));
-    const failureState = await failedPage.$eval('#loading', (element) => ({
-        hidden: element.classList.contains('hidden'),
-        text: element.textContent
-    }));
-    assert.equal(falseReady, false, 'Metadata timeout incorrectly emitted the ready state');
-    assert.equal(failureState.hidden, false, 'Metadata timeout hid its error message');
-    assert.match(failureState.text, /Unable to Load/);
+    failed.on('console', (m) => { if (m.text() === 'Blueprint ready.') falseReady = true; });
+    await failed.setRequestInterception(true);
+    failed.on('request', (req) => { if (!req.url().endsWith('/corpus.json')) req.continue(); });
+    await failed.goto(base, { waitUntil: 'domcontentloaded' });
+    await failed.waitForFunction(() => document.querySelector('#loading')?.textContent.includes('Unable to Load'), { timeout: 10000 });
+    assert.equal(falseReady, false, 'Corpus timeout emitted the ready state');
+    assert.equal(await failed.$eval('#loading', (el) => el.classList.contains('hidden')), false);
+    await failed.close();
 
-    // Ambient/screensaver mode: enters via ?ambient=1, and any input exits it cleanly.
-    const ambientPage = await browser.newPage();
-    const ambientErrors = [];
-    ambientPage.on('pageerror', (error) => ambientErrors.push(error));
-    const ambientReady = new Promise((resolve) => {
-        ambientPage.on('console', (message) => {
-            if (message.text() === 'Blueprint ready.') resolve();
-        });
-    });
-    await ambientPage.goto(`http://127.0.0.1:${address.port}/?ambient=1`, { waitUntil: 'domcontentloaded' });
-    await ambientReady;
+    // --- Drift: ?ambient=1 starts it, deliberate input ends it ---
+    const amb = await browser.newPage();
+    const ambErrors = [];
+    amb.on('pageerror', (e) => ambErrors.push(e));
+    await amb.goto(`${base}?ambient=1`, { waitUntil: 'domcontentloaded' });
+    await until(amb, () => window.__bp?.state().ambient, 15000, 'ambient start');
+    await sleep(6000); // let it make its first flight
+    assert((await amb.evaluate(() => window.__bp.state())).focused, 'Drift did not travel anywhere');
+    await amb.mouse.move(10, 10);
+    await amb.mouse.move(60, 60);
+    await until(amb, () => window.__bp.state().ambient === false, 2000, 'ambient exit');
+    assert.deepEqual(ambErrors, []);
+    await amb.close();
 
-    let ambientState = null;
-    for (let i = 0; i < 60 && !ambientState?.active; i++) {
-        ambientState = await ambientPage.evaluate(() => window.__bpAmbientState?.() ?? null);
-        if (!ambientState?.active) await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    assert(ambientState?.active, 'Ambient mode did not activate via ?ambient=1');
+    // --- Screensaver mode: drifts at once, ignores input (macOS ends it), offers nothing to click ---
+    const sav = await browser.newPage();
+    const savErrors = [];
+    sav.on('pageerror', (e) => savErrors.push(e));
+    await sav.goto(`${base}?saver&skipintro`, { waitUntil: 'domcontentloaded' });
+    await until(sav, () => window.__bp?.state().ambient, 15000, 'saver drift start');
+    assert.equal(await sav.$eval('#controls', (el) => getComputedStyle(el).display), 'none', 'Saver shows buttons');
+    await sav.mouse.move(10, 10);
+    await sav.mouse.move(300, 300);
+    await sleep(800);
+    assert((await sav.evaluate(() => window.__bp.state())).ambient, 'Saver drift stopped on input');
+    await until(sav, () => window.__bp.state().focused && !window.__bp.state().travelling, 15000, 'saver landing');
+    assert.equal(await sav.$('#caption .credit a'), null, 'Saver caption offers a link nobody can click');
+    assert.deepEqual(savErrors, []);
 
-    await ambientPage.mouse.move(10, 10);
-    await ambientPage.mouse.move(30, 30);
-    let exitedState = { active: true };
-    for (let i = 0; i < 60 && exitedState.active !== false; i++) {
-        exitedState = await ambientPage.evaluate(() => window.__bpAmbientState?.() ?? null);
-        if (exitedState?.active !== false) await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    assert.equal(exitedState?.active, false, 'Ambient mode did not exit on input');
-    assert.deepEqual(ambientErrors, []);
-    await ambientPage.close();
-
-    console.log('Smoke test passed: ready state, settings, rupture, texture recovery, metadata timeout, and ambient mode.');
+    console.log('Smoke test passed: boot with hanging texture, hover, focus, leap, time mode, corpus timeout, drift, screensaver mode.');
 } finally {
     await browser?.close();
     await server.close();

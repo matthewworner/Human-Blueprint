@@ -1,1004 +1,436 @@
-import * as THREE from 'three';
-import { SceneManager } from './core/SceneManager.js';
-import { ImageLoader } from './core/ImageLoader.js';
-import { ArrangementAlgorithm } from './core/ArrangementAlgorithm.js';
-import { GazeTracker } from './core/GazeTracker.js';
-import { RuptureSystem } from './core/RuptureSystem.js';
-import { AudioSystem } from './core/AudioSystem.js';
-import { PersonalizationManager } from './core/PersonalizationManager.js';
-import { UserPathTracker } from './core/UserPathTracker.js';
-import { UserPathVisualizer } from './core/UserPathVisualizer.js';
-import { HapticFeedback, hapticFeedback } from './core/HapticFeedback.js';
-import { DwellProgressIndicator } from './core/DwellProgressIndicator.js';
-import { AmbientDirector } from './core/AmbientDirector.js';
-
-const AMBIENT_IDLE_MS = 60000;
-
-class HumanBlueprint {
-    constructor() {
-        this.sceneManager = null;
-        this.imageLoader = null;
-        this.arrangement = null;
-        this.gazeTracker = null;
-        this.ruptureSystem = null;
-        this.audioSystem = null;
-        this.personalizationManager = null;
-
-        this.images = [];
-        this.imageObjects = [];
-
-        // User path tracking
-        this.userPathTracker = null;
-        this.userPathVisualizer = null;
-
-        // Haptic feedback
-        this.hapticFeedback = hapticFeedback;
-
-        // Dwell progress indicator
-        this.dwellIndicator = null;
-
-        // Ambient/screensaver director
-        this.ambientDirector = null;
-
-        this.init().catch((error) => {
-            console.error('Failed to initialize The Human Blueprint:', error);
-            const loading = document.getElementById('loading');
-            if (loading && !loading.textContent.includes('Unable to Load')) {
-                loading.textContent = 'Unable to initialise. Reload to try again.';
-            }
-        });
-    }
-
-    async init() {
-        console.log('Initializing The Human Blueprint...');
-        
-        // Initialize personalization system first
-        this.personalizationManager = new PersonalizationManager();
-
-        // Log visit information
-        const visitStats = this.personalizationManager.getVisitStats();
-        console.log('Visit stats:', visitStats);
-
-        // Initialize core systems
-        this.sceneManager = new SceneManager(document.getElementById('canvas-container'));
-        // Corpus is 41 self-hosted files (~2.2MB total) — small enough to load
-        // eagerly during the loading screen rather than gating on camera proximity.
-        this.imageLoader = new ImageLoader({ lazyLoad: false });
-        this.arrangement = new ArrangementAlgorithm();
-
-        // Optional systems (for full experience)
-        try {
-            this.gazeTracker = new GazeTracker(this.sceneManager.camera, this.sceneManager.renderer);
-            // Set device type in personalization
-            this.personalizationManager.setDeviceType(this.gazeTracker.deviceType);
-
-            this.audioSystem = new AudioSystem();
-            // Initialize audio system (async, but won't block)
-            this.audioSystem.init().catch(err => {
-                console.warn('Audio system initialization failed:', err);
-            });
-
-            // Get adaptive parameters for rupture system
-            const adaptiveParams = this.personalizationManager.getAdaptiveParams();
-            this.ruptureSystem = new RuptureSystem(this.sceneManager, this.gazeTracker, this.audioSystem);
-
-            // Apply adaptive parameters
-            this.ruptureSystem.setDwellThreshold(adaptiveParams.ruptureThreshold);
-            this.ruptureSystem.setTransitionSpeed(adaptiveParams.transitionSpeed);
-            this.ruptureSystem.setFadeIntensity(adaptiveParams.visualIntensity);
-            this.ruptureSystem.setHighlightIntensity(adaptiveParams.visualIntensity * 1.5);
-
-            // Initialize user path tracking
-            this.userPathTracker = new UserPathTracker(this.personalizationManager);
-            this.userPathTracker.loadFromPersistence();
-            this.userPathVisualizer = new UserPathVisualizer(this.sceneManager.scene, this.sceneManager.camera);
-
-        } catch (error) {
-            console.warn('Some systems failed to initialize:', error);
-            // Continue without these systems for basic test
-        }
-
-        // Load images
-        await this.loadImages();
-
-        // Arrange images in 3D space
-        this.arrangeImages();
-
-        // Start generative soundscape (after images are arranged)
-        // Note: May need user interaction due to browser autoplay policy
-        this.startSoundscapeOnInteraction();
-
-        // Start interaction loop
-        this.startInteraction();
-
-        // Set up WebXR button
-        this.setupXRButton();
-
-        // Update info display with personalized message
-        this.updatePersonalizedInfoDisplay();
-
-        // Set up tooltip for image hover
-        this.setupTooltip();
-
-        // Set up dwell progress indicator
-        this.dwellIndicator = new DwellProgressIndicator(
-            this.sceneManager.scene,
-            this.sceneManager.camera
-        );
-
-        // Set up settings panel
-        this.setupSettingsPanel();
-
-        // Set up ambient/screensaver mode (idle timeout + ?ambient=1)
-        this.setupAmbientMode();
-
-        // Hide loading screen
-        document.getElementById('loading').classList.add('hidden');
-
-        console.log('Blueprint ready.');
-
-        // Minimal debug hook so the smoke test can gaze at a real artwork.
-        if (typeof window !== 'undefined') {
-            window.__bpPointAtArtwork = () => this.sceneManager?.pointAtNearestArtwork?.() ?? null;
-            window.__bpLoadedTextureCount = () => this.sceneManager?.loadedTextureCount?.() ?? 0;
-            window.__bpAmbientState = () => ({
-                active: this.ambientDirector?.active ?? null,
-                autoRotate: this.sceneManager?.controls?.autoRotate ?? null,
-                currentId: this.ambientDirector?.current?.userData?.imageData?.id ?? null
-            });
-        }
-
-        // Set up page unload cleanup
-        window.addEventListener('beforeunload', () => {
-            this.cleanup();
-        });
-    }
-
-    async loadImages() {
-        // Set up loading progress callback
-        this.imageLoader.onProgress = (progress) => {
-            this.updateLoadingProgress(progress);
-        };
-
-        this.imageLoader.onComplete = (images) => {
-            console.log(`Loaded ${images.length} images from JSON`);
-        };
-
-        try {
-            // Load images from JSON file
-            const loadedImages = await this.imageLoader.loadFromJSON('/images.json');
-            this.images = loadedImages;
-
-            console.log(`Loaded ${this.images.length} images from JSON`);
-
-            // Log texture loading status
-            const texturesLoaded = loadedImages.filter(img => img.texture && !img.metadata?.isPlaceholder).length;
-            console.log(`Textures loaded: ${texturesLoaded}/${loadedImages.length}`);
-
-            // Check for any failed loads
-            const failed = loadedImages.filter(img => img.metadata?.isPlaceholder && img.url).length;
-            if (failed > 0) {
-                console.warn(`${failed} images failed to load and are using placeholders`);
-            }
-        } catch (error) {
-            console.error('Failed to load images from JSON:', error);
-            
-            // Show error with retry option
-            const loadingEl = document.getElementById('loading');
-            if (loadingEl) {
-                loadingEl.innerHTML = `
-                    <div style="text-align: center;">
-                        <div style="margin-bottom: 12px; font-size: 18px; font-weight: 600;">
-                            Unable to Load
-                        </div>
-                        <div style="font-size: 13px; color: var(--color-gray); margin-bottom: 20px;">
-                            Please check your connection and try again
-                        </div>
-                        <button onclick="window.location.reload()" 
-                                style="background: var(--color-white); color: var(--color-black); 
-                                       border: none; border-radius: 12px; padding: 12px 24px; 
-                                       cursor: pointer; font-family: var(--font-system); 
-                                       font-size: 15px; font-weight: 500;">
-                            Try Again
-                        </button>
-                    </div>
-                `;
-            }
-            throw error;
-        }
-    }
-
-    updateLoadingProgress(progress) {
-        const loadingEl = document.getElementById('loading');
-        if (loadingEl && progress.total > 0) {
-            loadingEl.innerHTML = `
-                Loading Human Blueprint
-                <div class="loading-dots">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </div>
-                <div style="margin-top: 12px; font-size: 12px; opacity: 0.5;">
-                    ${Math.min(progress.loaded, progress.total)} of ${progress.total} images
-                </div>
-            `;
-        }
-    }
-
-    arrangeImages() {
-        // Create image planes from loaded image data
-        // Positions are already set in imageData.position from JSON or strategy
-        this.imageObjects = this.images.map((imageData) => {
-            return this.sceneManager.createImagePlane(imageData);
-        });
-
-        // Apply adaptive arrangement based on user history
-        this.applyAdaptiveArrangement();
-
-        // Set up click detection
-        this.sceneManager.setGlobalImageClickCallback((object, imageData) => {
-            this.handleImageClick(object, imageData);
-        });
-
-        // Register images with path visualizer
-        if (this.userPathVisualizer) {
-            this.userPathVisualizer.registerImages(this.imageObjects);
-            
-            // Load existing path and draw lines
-            if (this.userPathTracker) {
-                const connections = this.userPathTracker.getPathConnections();
-                connections.forEach(conn => {
-                    this.userPathVisualizer.addPathLine(conn.from, conn.to);
-                });
-                
-                // Mark viewed images
-                this.userPathTracker.getViewedImageIds().forEach(id => {
-                    this.userPathVisualizer.addViewedMarker(id);
-                });
-            }
-        }
-
-        console.log(`Arranged ${this.imageObjects.length} images in 3D space`);
-    }
-
-    applyAdaptiveArrangement() {
-        if (!this.personalizationManager) return;
-
-        const mostViewed = this.personalizationManager.getMostViewedImages(3);
-        const visitStats = this.personalizationManager.getVisitStats();
-
-        // For return visitors, slightly adjust positions of favorite images
-        if (visitStats.isReturnVisit && mostViewed.length > 0) {
-            mostViewed.forEach((imageData, index) => {
-                const imageObj = this.imageObjects.find(obj =>
-                    obj.userData?.imageData?.id === imageData.id
-                );
-
-                if (imageObj) {
-                    // Move favorite images slightly closer to center for easier access
-                    const originalPos = imageObj.position.clone();
-                    const centerBias = 0.1 * (index + 1); // More viewed = closer to center
-
-                    imageObj.position.lerp(new THREE.Vector3(0, 0, 0), centerBias);
-                    // Keep some of original position
-                    imageObj.position.lerp(originalPos, 0.7);
-                }
-            });
-        }
-
-        // For experienced users, increase spacing slightly for more exploration
-        if (visitStats.totalVisits > 5) {
-            this.imageObjects.forEach(obj => {
-                const direction = obj.position.clone().normalize();
-                obj.position.add(direction.multiplyScalar(0.5)); // Push images out slightly
-            });
-        }
-    }
-
-    handleImageClick(object, imageData) {
-        console.log('Image clicked:', imageData.id, imageData);
-
-        // Visual feedback
-        object.scale.setScalar(1.2);
-        setTimeout(() => {
-            object.scale.setScalar(1.0);
-        }, 200);
-
-        // You can add more click handling here (show info, trigger rupture, etc.)
-    }
-
-    setupTooltip() {
-        const tooltip = document.getElementById('tooltip');
-        const tooltipTitle = document.getElementById('tooltip-title');
-        const tooltipMeta = document.getElementById('tooltip-meta');
-        const tooltipDetail = document.getElementById('tooltip-detail');
-        const tooltipEra = document.getElementById('tooltip-era');
-
-        // Track current hovered image
-        let currentImageId = null;
-        let hideTimeout = null;
-
-        // Clear any pending tooltip hide
-        const clearHideTimeout = () => {
-            if (hideTimeout) {
-                clearTimeout(hideTimeout);
-                hideTimeout = null;
-            }
-        };
-
-        // Called when gaze starts on an image
-        this.onImageHover = (imageId, imageData) => {
-            if (imageId !== currentImageId) {
-                currentImageId = imageId;
-                clearHideTimeout();
-
-                // Show tooltip with image metadata
-                const title = imageData?.metadata?.title || imageData?.id || 'Unknown';
-                const artist = imageData?.metadata?.artist || '';
-                const date = imageData?.metadata?.date || '';
-                const era = imageData?.era;
-                const credit = imageData?.licence?.credit || '';
-                const culture = imageData?.metadata?.culture || '';
-                const medium = imageData?.metadata?.medium || '';
-
-                tooltipTitle.textContent = title;
-                tooltipMeta.textContent = [artist, date].filter(Boolean).join(' · ') || 'Artwork';
-
-                const detail = [culture, medium].filter(Boolean).join(' · ');
-                tooltipDetail.textContent = detail;
-                tooltipDetail.style.display = detail ? '' : 'none';
-
-                // Format era, and show rights/attribution when we have it.
-                const eraStr = era ? (era < 0 ? `${Math.abs(era)} BCE` : `${era} CE`) : '';
-                tooltipEra.textContent = [eraStr, credit].filter(Boolean).join(' · ');
-
-                tooltip.classList.add('visible');
-            }
-        };
-
-        // Called when gaze ends on an image
-        this.onImageLeave = (imageId) => {
-            if (imageId === currentImageId) {
-                currentImageId = null;
-
-                // Delay hide for smooth transition
-                clearHideTimeout();
-                hideTimeout = setTimeout(() => {
-                    tooltip.classList.remove('visible');
-                }, 200);
-            }
-        };
-    }
-
-    setupAmbientMode() {
-        this.ambientDirector = new AmbientDirector({
-            sceneManager: this.sceneManager,
-            ruptureSystem: this.ruptureSystem,
-            imageObjects: this.imageObjects,
-            onFocus: (imageData) => this.onImageHover?.(imageData?.id, imageData),
-            onUnfocus: (imageId) => this.onImageLeave?.(imageId)
-        });
-
-        const enterAmbient = () => {
-            document.body.classList.add('ambient');
-            this.ambientDirector.start();
-        };
-
-        const exitAmbient = () => {
-            document.body.classList.remove('ambient');
-            this.ambientDirector.stop();
-        };
-
-        let idleTimer = null;
-        const resetIdleTimer = () => {
-            if (this.ambientDirector.active) {
-                exitAmbient();
-            }
-            clearTimeout(idleTimer);
-            idleTimer = setTimeout(enterAmbient, AMBIENT_IDLE_MS);
-        };
-
-        ['mousemove', 'keydown', 'touchstart', 'click'].forEach((evt) => {
-            document.addEventListener(evt, resetIdleTimer);
-        });
-        resetIdleTimer();
-
-        // ?ambient=1 skips the idle wait — useful for testing/demoing, and
-        // doubles as the URL a future screensaver wrapper would point at.
-        if (new URLSearchParams(window.location.search).get('ambient') === '1') {
-            clearTimeout(idleTimer);
-            enterAmbient();
-        }
-    }
-
-    setupSettingsPanel() {
-        const panel = document.getElementById('settings-panel');
-        const toggleBtn = document.getElementById('settings-toggle');
-        const closeBtn = document.getElementById('settings-close');
-        
-        // Settings controls
-        const volumeSlider = document.getElementById('setting-volume');
-        const volumeValue = document.getElementById('setting-volume-value');
-        const intensitySlider = document.getElementById('setting-intensity');
-        const intensityValue = document.getElementById('setting-intensity-value');
-        const speedSlider = document.getElementById('setting-speed');
-        const speedValue = document.getElementById('setting-speed-value');
-        const pathToggle = document.getElementById('setting-path');
-        const dwellSlider = document.getElementById('setting-dwell');
-        const dwellValue = document.getElementById('setting-dwell-value');
-        
-        // Load saved settings or use defaults
-        const savedSettings = this.personalizationManager?.loadData('settings') || {};
-        
-        // Initialize sliders with saved values
-        const initialVolume = savedSettings.volume ?? 50;
-        const initialIntensity = savedSettings.intensity ?? 50;
-        const initialSpeed = savedSettings.speed ?? 50;
-        const initialDwell = savedSettings.dwell ?? 3;
-        const initialPath = savedSettings.showPath ?? true;
-        
-        volumeSlider.value = initialVolume;
-        intensitySlider.value = initialIntensity;
-        speedSlider.value = initialSpeed;
-        dwellSlider.value = initialDwell;
-        pathToggle.checked = initialPath;
-        
-        // Update display values
-        volumeValue.textContent = initialVolume + '%';
-        intensityValue.textContent = initialIntensity + '%';
-        speedValue.textContent = initialSpeed + '%';
-        dwellValue.textContent = initialDwell + 's';
-        
-        // Toggle panel visibility
-        toggleBtn.addEventListener('click', () => {
-            panel.classList.add('visible');
-            this.hapticFeedback.light();
-        });
-        
-        closeBtn.addEventListener('click', () => {
-            panel.classList.remove('visible');
-            this.hapticFeedback.light();
-        });
-        
-        // Close on escape key
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                panel.classList.remove('visible');
-            }
-        });
-        
-        // Volume slider
-        volumeSlider.addEventListener('input', (e) => {
-            const value = parseInt(e.target.value);
-            volumeValue.textContent = value + '%';
-            
-            // Apply to audio system
-            if (this.audioSystem && this.audioSystem.setMasterVolume) {
-                this.audioSystem.setMasterVolume(value / 100);
-            }
-            
-            // Save setting
-            this.saveSetting('volume', value);
-        });
-        
-        volumeSlider.addEventListener('change', () => {
-            this.hapticFeedback.success();
-        });
-        
-        // Intensity slider
-        intensitySlider.addEventListener('input', (e) => {
-            const value = parseInt(e.target.value);
-            intensityValue.textContent = value + '%';
-            
-            // Apply to rupture system
-            if (this.ruptureSystem) {
-                const normalized = value / 100;
-                this.ruptureSystem.setFadeIntensity(normalized * 0.5);
-                this.ruptureSystem.setHighlightIntensity(normalized * 1.5);
-            }
-            
-            this.saveSetting('intensity', value);
-        });
-        
-        intensitySlider.addEventListener('change', () => {
-            this.hapticFeedback.success();
-        });
-        
-        // Speed slider
-        speedSlider.addEventListener('input', (e) => {
-            const value = parseInt(e.target.value);
-            speedValue.textContent = value + '%';
-            
-            // Apply to rupture system (map to transition speed)
-            if (this.ruptureSystem) {
-                // 0% = 400ms, 100% = 3000ms
-                const speed = 400 + (value / 100) * 2600;
-                this.ruptureSystem.setTransitionSpeed(speed);
-            }
-            
-            this.saveSetting('speed', value);
-        });
-        
-        // Dwell slider
-        dwellSlider.addEventListener('input', (e) => {
-            const value = parseInt(e.target.value);
-            dwellValue.textContent = value + 's';
-            
-            // Apply to rupture system
-            if (this.ruptureSystem) {
-                this.ruptureSystem.setDwellThreshold(value * 1000);
-            }
-            
-            this.saveSetting('dwell', value);
-        });
-        
-        // Path toggle
-        pathToggle.addEventListener('change', (e) => {
-            const show = e.target.checked;
-            
-            // Toggle path visualization
-            if (this.userPathVisualizer) {
-                this.userPathVisualizer.setEnabled(show);
-            }
-            
-            this.saveSetting('showPath', show);
-        });
-        
-        // Initial path setting
-        if (this.userPathVisualizer && !initialPath) {
-            this.userPathVisualizer.setEnabled(false);
-        }
-    }
-
-    saveSetting(key, value) {
-        if (!this.personalizationManager) return;
-        
-        const settings = this.personalizationManager.loadData('settings') || {};
-        settings[key] = value;
-        this.personalizationManager.saveData('settings', settings);
-    }
-
-    startInteraction() {
-        // Set up gaze tracking events - if available
-        if (this.gazeTracker) {
-            this.gazeTracker.onGazeStart = (imageId) => {
-                this.personalizationManager.trackGazeStart(imageId);
-                this.handleGazeStart(imageId);
-                
-                // Track user path
-                if (this.userPathTracker) {
-                    this.userPathTracker.startView(imageId);
-                }
-                
-                // Haptic feedback
-                this.hapticFeedback.light();
-            };
-
-            this.gazeTracker.onGazeDwell = (imageId, duration) => {
-                this.personalizationManager.trackGazeDwell(imageId, duration);
-                this.handleGazeDwell(imageId, duration);
-            };
-
-            this.gazeTracker.onGazeEnd = (imageId, duration) => {
-                this.handleGazeEnd(imageId, duration);
-                
-                // End user path tracking
-                if (this.userPathTracker) {
-                    this.userPathTracker.endView();
-                }
-            };
-
-            this.gazeTracker.onGazePattern = (patternType) => {
-                this.personalizationManager.trackGazePattern(patternType);
-                this.handleGazePattern(patternType);
-            };
-        }
-
-        // Set up rupture callbacks - if available
-        if (this.ruptureSystem) {
-            this.ruptureSystem.onRupture = (sourceImage, destination, ruptureType) => {
-                this.handleRupture(sourceImage, destination);
-
-                // Let the ambient director know its rupture resolved to this destination
-                this.ambientDirector?.notifyRuptureResolved(destination);
-
-                // Record rupture in user path
-                if (this.userPathTracker && sourceImage && destination) {
-                    const fromId = sourceImage.userData?.imageData?.id;
-                    const toId = destination.userData?.imageData?.id;
-                    if (fromId && toId) {
-                        this.userPathTracker.recordRupture(fromId, toId);
-                        
-                        // Add visual path line
-                        if (this.userPathVisualizer) {
-                            this.userPathVisualizer.addPathLine(fromId, toId);
-                        }
-                        
-                        // Haptic feedback for rupture
-                        this.hapticFeedback.medium();
-                    }
-                }
-            };
-        }
-
-        // Start render loop
-        this.animate();
-    }
-
-    startSoundscapeOnInteraction() {
-        // Set up one-time user interaction handler (required by browser autoplay policy)
-        const startAudioOnInteraction = async () => {
-            if (this.audioSystem && !this.audioSystem.soundscapeActive && this.imageObjects.length > 0) {
-                // Resume audio context if suspended
-                if (this.audioSystem.audioContext && this.audioSystem.audioContext.state === 'suspended') {
-                    await this.audioSystem.audioContext.resume();
-                }
-                this.startAdaptiveSoundscape();
-            }
-            // Remove listeners after first interaction
-            document.removeEventListener('click', startAudioOnInteraction);
-            document.removeEventListener('touchstart', startAudioOnInteraction);
-        };
-
-        // Listen for first user interaction
-        document.addEventListener('click', startAudioOnInteraction, { once: true });
-        document.addEventListener('touchstart', startAudioOnInteraction, { once: true });
-    }
-
-    startAdaptiveSoundscape() {
-        if (!this.audioSystem || this.imageObjects.length === 0) return;
-
-        // Start the soundscape
-        this.audioSystem.startSoundscape(this.imageObjects, this.sceneManager.camera);
-
-        // Adjust volume based on user history
-        if (this.personalizationManager) {
-            const insights = this.personalizationManager.getUserInsights();
-            const adaptiveParams = this.personalizationManager.getAdaptiveParams();
-
-            // For return visitors, start at preferred volume
-            // For new users, start quieter and let them adjust
-            let initialVolume = 0.7;
-            if (insights.visitStats.isReturnVisit) {
-                initialVolume = adaptiveParams.audioVolume;
-            } else {
-                initialVolume = 0.3; // Quieter for first-time users
-            }
-
-            // Apply volume after a short delay to ensure audio system is ready
-            setTimeout(() => {
-                if (this.audioSystem.setMasterVolume) {
-                    this.audioSystem.setMasterVolume(initialVolume);
-                }
-            }, 1000);
-        }
-    }
-
-    setupXRButton() {
-        const xrButton = document.getElementById('xr-button');
-
-        // Set up XR update callback so main.js updates run in XR mode
-        this.sceneManager.setXRUpdateCallback(() => {
-            this.updateXR();
-        });
-
-        // Check if WebXR is available
-        if (navigator.xr) {
-            navigator.xr.isSessionSupported('immersive-vr').then((supported) => {
-                if (supported) {
-                    xrButton.disabled = false;
-                    xrButton.textContent = 'Enter VR';
-                    xrButton.addEventListener('click', () => {
-                        this.sceneManager.enterXR();
-                    });
-                } else {
-                    xrButton.textContent = 'VR Not Available';
-                }
-            });
-        } else {
-            xrButton.textContent = 'WebXR Not Supported';
-        }
-    }
-
-    updateXR() {
-        // Update device type for gaze tracker (VR mode)
-        if (this.gazeTracker) {
-            const oldDeviceType = this.gazeTracker.deviceType;
-            this.gazeTracker.updateDeviceType();
-            const newDeviceType = this.gazeTracker.deviceType;
-
-            // Update personalization if device type changed
-            if (oldDeviceType !== newDeviceType && this.personalizationManager) {
-                this.personalizationManager.setDeviceType(newDeviceType);
-            }
-        }
-
-        // Update systems that need to run in XR mode
-        // Update gaze tracking with image objects - if available (paused during ambient mode)
-        if (this.gazeTracker && this.imageObjects.length > 0 && !this.ambientDirector?.active) {
-            this.gazeTracker.detectGaze(this.imageObjects);
-        }
-
-        // Update rupture system - if available
-        if (this.ruptureSystem) {
-            this.ruptureSystem.update();
-        }
-
-        // Update soundscape camera reference for XR mode
-        if (this.audioSystem && this.audioSystem.soundscapeActive) {
-            this.audioSystem.camera = this.sceneManager.camera;
-        }
-
-        // Update visual feedback for gazed images
-        this.updateImageFeedback();
-    }
-
-    handleGazeStart(imageId) {
-        // Show tooltip on gaze
-        const target = this.imageObjects.find(obj =>
-            obj.userData?.imageData?.id === imageId || obj.userData?.id === imageId
-        );
-
-        if (target && this.onImageHover) {
-            this.onImageHover(imageId, target.userData.imageData);
-        }
-
-        console.log('Gaze started on image:', imageId);
-
-        if (target) {
-            // Update visual feedback
-            target.userData.isGazed = true;
-
-            // Start dwell progress indicator
-            if (this.dwellIndicator && this.ruptureSystem) {
-                this.dwellIndicator.startDwell(target, this.ruptureSystem.ruptureThreshold);
-            }
-
-            // Track dwell time for rupture system
-            if (this.ruptureSystem) {
-                this.ruptureSystem.updateDwell(target);
-            }
-        }
-    }
-
-    handleGazeDwell(imageId, duration) {
-        // Periodic updates while dwelling
-        // Duration is in milliseconds
-        const target = this.imageObjects.find(obj =>
-            obj.userData?.imageData?.id === imageId || obj.userData?.id === imageId
-        );
-
-        if (target) {
-            // Update dwell time in userData
-            target.userData.dwellTime = duration;
-
-            // Track for rupture system - pass duration from GazeTracker
-            if (this.ruptureSystem) {
-                this.ruptureSystem.updateDwell(target, duration);
-            }
-        }
-    }
-
-    handleGazeEnd(imageId, duration) {
-        // Hide tooltip on gaze end
-        if (this.onImageLeave) {
-            this.onImageLeave(imageId);
-        }
-
-        console.log('Gaze ended on image:', imageId, 'Duration:', duration, 'ms');
-
-        // Find the target object
-        const target = this.imageObjects.find(obj =>
-            obj.userData?.imageData?.id === imageId || obj.userData?.id === imageId
-        );
-
-        if (target) {
-            // Clear visual feedback
-            target.userData.isGazed = false;
-            target.userData.dwellTime = 0;
-        }
-        
-        // End dwell progress indicator
-        if (this.dwellIndicator) {
-            this.dwellIndicator.endDwell();
-        }
-    }
-
-    handleGazePattern(patternType) {
-        console.log('Gaze pattern detected:', patternType);
-
-        // Pattern types: "dwelling" | "scanning" | "returning"
-        // This will drive rupture logic later
-        // For now, just log it
-    }
-
-    handleRupture(sourceImage, destination) {
-        console.log('RUPTURE triggered:', sourceImage, destination);
-
-        // Audio rupture
-        this.audioSystem.triggerRupture();
-
-        // Note: Visual rupture effect is handled in RuptureSystem.executeRupture()
-    }
-
-    animate() {
-        // Update device type for gaze tracker (in case VR was entered/exited)
-        if (this.gazeTracker) {
-            this.gazeTracker.updateDeviceType();
-        }
-
-        // Update gaze tracking with image objects - if available (paused during ambient mode)
-        if (this.gazeTracker && this.imageObjects.length > 0 && !this.ambientDirector?.active) {
-            this.gazeTracker.detectGaze(this.imageObjects);
-        }
-
-        // Update rupture system - if available
-        if (this.ruptureSystem) {
-            this.ruptureSystem.update();
-            // Update thread visualization animation
-            this.ruptureSystem.updateThreadVisualization();
-        }
-
-        // Update user path visualization
-        if (this.userPathVisualizer) {
-            this.userPathVisualizer.update();
-        }
-
-        // Update dwell progress indicator
-        if (this.dwellIndicator) {
-            this.dwellIndicator.update();
-        }
-
-        // Update visual feedback for gazed images
-        this.updateImageFeedback();
-
-        // Update soundscape (continuous updates handled internally, but ensure camera reference is current)
-        if (this.audioSystem && this.audioSystem.soundscapeActive) {
-            // Camera reference is already set, but ensure it's current
-            this.audioSystem.camera = this.sceneManager.camera;
-        }
-
-        // Periodically update adaptive parameters (every 5 minutes)
-        if (this.personalizationManager && Math.random() < 0.001) { // ~1 in 1000 frames
-            this.personalizationManager.updateAdaptiveParams();
-            // Reapply to systems if needed
-            if (this.ruptureSystem) {
-                const params = this.personalizationManager.getAdaptiveParams();
-                this.ruptureSystem.setDwellThreshold(params.ruptureThreshold);
-                this.ruptureSystem.setTransitionSpeed(params.transitionSpeed);
-                this.ruptureSystem.setFadeIntensity(params.visualIntensity);
-                this.ruptureSystem.setHighlightIntensity(params.visualIntensity * 1.5);
-            }
-        }
-
-        // Render
-        this.sceneManager.render();
-
-        // Only use requestAnimationFrame when not in XR mode
-        // XR mode uses its own animation loop via setAnimationLoop
-        if (!this.sceneManager.renderer.xr.isPresenting) {
-            requestAnimationFrame(() => this.animate());
-        }
-    }
-
-    updateImageFeedback() {
-        const time = performance.now() * 0.002; // For breathing animation
-        
-        this.imageObjects.forEach(obj => {
-            if (obj?.userData?.isGazed) {
-                // Apple-style: subtle scale with spring-like easing + breathing
-                const targetScale = 1.02;
-                const breathe = 1 + Math.sin(time * 2) * 0.008; // Subtle breathing
-                const currentScale = obj.scale.x;
-                const newScale = currentScale + (targetScale * breathe - currentScale) * 0.15;
-                obj.scale.setScalar(newScale);
-                
-                // Soft glow (subtle)
-                obj.material.emissive.setHex(0x222222);
-            } else {
-                // Return to normal with smooth easing
-                const currentScale = obj.scale.x;
-                const newScale = currentScale + (1.0 - currentScale) * 0.1;
-                obj.scale.setScalar(newScale);
-                
-                obj.material.emissive.setHex(0x000000);
-            }
-        });
-    }
-
-    updatePersonalizedInfoDisplay() {
-        if (!this.personalizationManager) {
-            this.updateInfoDisplay('The Human Blueprint', 'Gaze at an image to explore', `${this.images.length} artworks`);
-            return;
-        }
-
-        const visitStats = this.personalizationManager.getVisitStats();
-        const insights = this.personalizationManager.getUserInsights();
-
-        let phase = 'The Human Blueprint';
-        let instructions = 'Gaze at an image to explore';
-        let status = `${this.images.length} artworks`;
-
-        // Personalize based on visit history
-        if (visitStats.isReturnVisit) {
-            phase = `Welcome Back`;
-            instructions = `Gaze at an image to explore`;
-
-            if (insights.topImages.mostViewed.length > 0) {
-                status = `${insights.topImages.mostViewed.length} favorites revisited`;
-            }
-        } else {
-            phase = 'The Human Blueprint';
-            status = `${this.images.length} artworks await`;
-        }
-
-        this.updateInfoDisplay(phase, instructions, status);
-    }
-
-    /**
-     * Clean up all resources
-     */
-    cleanup() {
-        console.log('Cleaning up Human Blueprint...');
-
-        // Save user path data
-        if (this.userPathTracker) {
-            this.userPathTracker.persistViewData();
-        }
-
-        // Clean up user path systems
-        if (this.userPathVisualizer) {
-            this.userPathVisualizer.destroy();
-        }
-        if (this.userPathTracker) {
-            this.userPathTracker.destroy();
-        }
-
-        // Clean up rupture system
-        if (this.ruptureSystem?.destroy) {
-            this.ruptureSystem.destroy();
-        }
-
-        // Clean up audio system
-        if (this.audioSystem?.destroy) {
-            this.audioSystem.destroy();
-        }
-
-        // Clean up gaze tracker
-        if (this.gazeTracker) {
-            this.gazeTracker = null;
-        }
-
-        // Clean up dwell indicator
-        if (this.dwellIndicator) {
-            this.dwellIndicator.destroy();
-        }
-
-        // Clean up scene manager (includes texture manager)
-        if (this.sceneManager?.destroy) {
-            this.sceneManager.destroy();
-        }
-
-        console.log('Cleanup complete.');
-    }
-
-    updateInfoDisplay(phase, instructions, status) {
-        const phaseEl = document.getElementById('info-phase');
-        const instructionsEl = document.getElementById('info-instructions');
-        const statusEl = document.getElementById('info-status');
-
-        if (phaseEl) phaseEl.textContent = phase;
-        if (instructionsEl) instructionsEl.textContent = instructions;
-        if (statusEl) statusEl.textContent = status;
+import { Field, formatYear } from './field.js';
+import { Sound } from './sound.js';
+
+const $ = (s) => document.querySelector(s);
+const CORPUS_TIMEOUT_MS = 5000;
+const IDLE_MS = 45000;
+const params = new URLSearchParams(location.search);
+const saver = params.has('saver'); // the macOS screensaver: drift forever, nothing to click
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = {
+    get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } }
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const shortPlace = (s) => (s || '').split(/[;,(]/)[0].trim();
+
+async function loadCorpus() {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), CORPUS_TIMEOUT_MS);
+    try {
+        const res = await fetch('/corpus.json', { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+    } finally {
+        clearTimeout(timer);
     }
 }
 
-// Initialize when DOM is ready
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        new HumanBlueprint();
-    });
-} else {
-    new HumanBlueprint();
+function showLoadError() {
+    $('#loading').innerHTML = '<div style="font-family:var(--serif);font-size:26px">Unable to Load</div><div id="loading-text">The collection did not arrive. Check your connection.</div><button onclick="location.reload()">Try again</button>';
 }
 
+class App {
+    constructor(corpus) {
+        this.corpus = corpus;
+        this.motifLabel = Object.fromEntries(corpus.motifs.map((m) => [m.id, m.label]));
+        this.sound = new Sound();
+        this.ambient = false;
+        this.visited = [];
+        document.body.classList.toggle('saver', saver);
+        document.body.classList.toggle('preview', params.has('preview')); // System Settings thumbnail
+        this.field = new Field($('#stage'), corpus, {
+            hover: (w) => this.onHover(w),
+            focus: (w) => this.onFocus(w),
+            select: (w) => this.onSelect(w),
+            frame: () => this.placeLabels()
+        });
+        this.buildLabels();
+        this.buildRuler();
+        this.bindControls();
+    }
+
+    // ---------- intro ----------
+
+    async intro() {
+        const works = this.corpus.works;
+        const years = works.map((w) => w.year);
+        const span = Math.max(...years) - Math.min(...years);
+        $('#intro-1').textContent = 'Long before writing, people made marks. They have been making the same ones ever since.';
+        const step = span > 10000 ? 1000 : 100;
+        $('#intro-2').textContent = `${works.length} works · ${(Math.round(span / step) * step).toLocaleString('en-US')} years`;
+        let skipped = false;
+        const skip = () => { skipped = true; };
+        addEventListener('pointerdown', skip, { once: true });
+        addEventListener('keydown', skip, { once: true });
+        const pause = async (ms) => { for (let t = 0; t < ms && !skipped; t += 50) await wait(50); };
+        await pause(300); $('#intro-1').classList.add('show');
+        await pause(1500); $('#intro-2').classList.add('show');
+        await pause(1600);
+        this.field.assemble();
+        await pause(700);
+        for (const p of document.querySelectorAll('#intro p')) p.classList.remove('show');
+        await pause(1900);
+        document.body.classList.remove('intro');
+        if (saver) this.startAmbient(); else this.armIdle();
+    }
+
+    // ---------- reactions ----------
+
+    onHover(w) {
+        const shown = w || this.field.focused;
+        this.caption(shown);
+        this.updateRuler();
+        if (w) {
+            document.body.classList.add('used');
+            this.sound.touch(this.field.timeT(w.data.year));
+        }
+    }
+
+    onFocus(w) {
+        document.body.classList.toggle('focused', !!w);
+        this.caption(w);
+        this.echoStrip(w);
+        this.updateRuler();
+        this.setHint();
+    }
+
+    onSelect(w) {
+        if (this.field.travel) return;
+        const f = this.field.focused;
+        if (!w) { if (f) this.field.overview(); return; }
+        if (w === f) this.leap();
+        else if (f) this.journey(w);
+        else this.field.travelTo(w, { seconds: reducedMotion ? 0.5 : undefined });
+    }
+
+    /** The focused work's echo furthest away in time, among the three closest in look. */
+    nextLeap() {
+        const f = this.field.focused;
+        if (!f) return this.randomWork();
+        const pool = f.echoes.slice(0, 3).filter((e) => !this.visited.slice(-6).includes(e));
+        const choices = pool.length ? pool : f.echoes;
+        return choices.reduce((best, e) => (Math.abs(e.data.year - f.data.year) > Math.abs(best.data.year - f.data.year) ? e : best), choices[0]);
+    }
+
+    leap() { return this.journey(this.nextLeap()); }
+
+    /** Travel with the year counter rolling through time between the two works. */
+    journey(to) {
+        const from = this.field.focused;
+        if (!to || this.field.travel) return Promise.resolve();
+        this.visited.push(to);
+        if (this.visited.length > 50) this.visited.shift();
+        return new Promise((resolve) => {
+            const travelEl = $('#travel');
+            if (from) {
+                const gap = Math.abs(to.data.year - from.data.year);
+                $('#travel-gap').textContent = `${gap.toLocaleString('en-US')} years apart · ${shortPlace(from.data.culture) || 'unknown'} → ${shortPlace(to.data.culture) || 'unknown'}`;
+                travelEl.classList.add('show');
+            }
+            const t0 = this.field.timeT(from ? from.data.year : to.data.year);
+            const t1 = this.field.timeT(to.data.year);
+            const seconds = reducedMotion ? 0.6 : undefined;
+            this.field.travelTo(to, {
+                seconds,
+                onProgress: (e, k) => {
+                    if (!from) return;
+                    const tt = t0 + (t1 - t0) * Math.min(1, e * 1.1);
+                    $('#travel-year').textContent = formatYear(e * 1.1 >= 1 ? to.data.year : Math.round(this.field.yearAt(tt)));
+                    this.rulerMarker(tt);
+                    if (k > 0.84) travelEl.classList.remove('show'); // clear the view before the work arrives
+                },
+                onDone: () => {
+                    this.rulerMarker(null);
+                    travelEl.classList.remove('show');
+                    resolve();
+                }
+            });
+            this.sound.travel(this.field.travel?.dur ?? 2);
+        });
+    }
+
+    randomWork() { const w = this.field.works; return w[Math.floor(Math.random() * w.length)]; }
+
+    // ---------- caption + echo strip ----------
+
+    caption(w) {
+        const el = $('#caption');
+        el.classList.toggle('show', !!w);
+        if (!w) return;
+        const d = w.data;
+        el.querySelector('.motif').textContent = this.motifLabel[d.motif] || '';
+        el.querySelector('h2').textContent = d.title;
+        const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+        const lines = [];
+        if (d.artist && !/^unknown/i.test(d.artist)) lines.push(esc(d.artist));
+        lines.push(esc(d.date) + (d.culture ? ` · ${esc(d.culture)}` : ''));
+        if (d.medium) lines.push(esc(d.medium));
+        el.querySelector('.meta').innerHTML = lines.join('<br>');
+        el.querySelector('.credit').innerHTML = `${esc(d.credit)}${w === this.field.focused && !saver ? ` · <a href="${esc(d.objectUrl)}" target="_blank" rel="noopener">View at the museum ↗</a>` : ''}`;
+    }
+
+    echoStrip(w) {
+        const list = $('#echo-list');
+        list.replaceChildren();
+        if (!w) return;
+        for (const e of [...w.echoes].sort((a, b) => a.data.year - b.data.year)) {
+            const b = document.createElement('button');
+            b.className = 'echo';
+            b.dataset.id = e.data.id;
+            b.setAttribute('aria-label', `Travel to ${e.data.title}, ${e.data.date}`);
+            const img = document.createElement('img');
+            img.src = `/art/thumb/${e.data.id}.webp`;
+            img.alt = '';
+            const s = document.createElement('span');
+            s.textContent = formatYear(e.data.year);
+            b.append(img, s);
+            b.addEventListener('click', () => this.journey(e));
+            list.append(b);
+        }
+    }
+
+    setHint() {
+        $('#hint').innerHTML = this.field.focused
+            ? 'Click the work or press space to leap to its furthest echo &nbsp;·&nbsp; esc to step back'
+            : 'Hover a work to see its echoes across time &nbsp;·&nbsp; click to step closer &nbsp;·&nbsp; scroll to zoom, drag to move';
+    }
+
+    // ---------- labels pinned in the field ----------
+
+    buildLabels() {
+        const root = $('#labels');
+        const make = (cls, text) => { const el = document.createElement('div'); el.className = `tag ${cls}`; el.textContent = text; root.append(el); return el; };
+        this.clusterTags = this.field.islands.map((isl) => ({ el: make('cluster', this.motifLabel[isl.motif]), motif: isl.motif }));
+        this.laneTags = this.corpus.motifs.map((m) => ({ el: make('lane', m.label), pos: this.field.laneLabelPos(m.id) }));
+        this.eraTags = this.field.ticks.map((y) => ({ el: make('era', formatYear(y)), pos: this.field.tickPos(y) }));
+        this.echoTags = Array.from({ length: 6 }, () => ({ el: make('echo-date', ''), work: null }));
+    }
+
+    placeLabels() {
+        const f = this.field;
+        const time = f.mode === 'time';
+        const camZ = f.camera.position.z;
+        const place = (tag, pos, visible, align = 'center') => {
+            const p = visible && f.toScreen(pos);
+            tag.el.style.opacity = p ? (tag.opacity ?? 1) : 0;
+            if (p) tag.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(${align === 'right' ? '-100%' : '-50%'}, -50%)`;
+        };
+        const overview = !f.focused && !f.travel;
+        const clusterAlpha = Math.max(0, Math.min(1, (camZ - 30) / 30));
+        for (const t of this.clusterTags) { // islands are rebuilt on rotation, so look the position up each frame
+            t.opacity = clusterAlpha * (f.hovered ? 0.3 : 1);
+            place(t, f.islands.find((isl) => isl.motif === t.motif).labelPos, !time && overview && clusterAlpha > 0);
+        }
+        for (const t of this.laneTags) place(t, t.pos, time && !f.travel, 'right');
+        for (const t of this.eraTags) place(t, t.pos, time && !f.travel);
+        const lit = f.hovered || f.focused;
+        const echoes = lit && !f.travel ? lit.echoes : [];
+        this.echoTags.forEach((t, i) => {
+            const e = echoes[i];
+            if (e && t.work !== e) { t.work = e; t.el.textContent = formatYear(e.data.year); }
+            place(t, e ? e.cur.clone().setY(e.cur.y + (e.h * e.scale) / 2 + 0.55) : null, !!e);
+        });
+    }
+
+    // ---------- time ruler ----------
+
+    buildRuler() {
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        const el = (tag, attrs, parent = svg) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent.append(n); return n; };
+        el('line', { x1: '0%', x2: '100%', y1: 22, y2: 22, stroke: 'rgba(246,240,230,0.14)' });
+        for (const y of this.field.ticks) {
+            const x = `${this.field.timeT(y) * 100}%`;
+            el('line', { x1: x, x2: x, y1: 18, y2: 26, stroke: 'rgba(246,240,230,0.22)' });
+            // first: anchored at its start on phones so it isn't clipped; mid: dropped on phones, where it collides.
+            const cls = y === -30000 ? 'first' : y === -10000 ? 'mid' : [-3000, 1, 1000, 1500, 1900].includes(y) ? '' : 'minor';
+            const label = el('text', { x, y: 40, 'text-anchor': 'middle', class: cls });
+            label.textContent = formatYear(y);
+        }
+        const dots = el('g', {});
+        for (const w of this.field.works) el('circle', { cx: `${this.field.timeT(w.data.year) * 100}%`, cy: 22, r: 1.4, fill: 'rgba(246,240,230,0.28)' }, dots);
+        this.rulerLive = el('g', {});
+        this.rulerMove = el('circle', { cx: '0%', cy: 22, r: 5, fill: '#f2c27c', opacity: 0 });
+        $('#ruler').append(svg);
+    }
+
+    updateRuler() {
+        const g = this.rulerLive;
+        g.replaceChildren();
+        const w = this.field.hovered || this.field.focused;
+        if (!w) return;
+        const NS = 'http://www.w3.org/2000/svg';
+        const dot = (work, r, fill) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', `${this.field.timeT(work.data.year) * 100}%`); c.setAttribute('cy', 22); c.setAttribute('r', r); c.setAttribute('fill', fill); g.append(c); };
+        for (const e of w.echoes) dot(e, 3, 'rgba(242,194,124,0.55)');
+        dot(w, 5, '#f2c27c');
+    }
+
+    rulerMarker(tt) {
+        this.rulerMove.setAttribute('opacity', tt == null ? 0 : 1);
+        if (tt != null) this.rulerMove.setAttribute('cx', `${tt * 100}%`);
+    }
+
+    // ---------- controls ----------
+
+    toggleTime() {
+        if (this.field.travel) return; // a flight in progress owns the camera
+        const mode = this.field.mode === 'time' ? 'similar' : 'time';
+        this.field.setMode(mode);
+        document.body.classList.toggle('time', mode === 'time');
+        $('#time-btn').setAttribute('aria-pressed', mode === 'time');
+        $('#time-btn').firstChild.textContent = mode === 'time' ? 'Fold time ' : 'Unfold time ';
+    }
+
+    setSound(on) {
+        this.sound.setOn(on);
+        $('#sound-btn').setAttribute('aria-pressed', on);
+        store.set('bp-sound', on ? '1' : '0');
+    }
+
+    bindControls() {
+        $('#time-btn').addEventListener('click', () => this.toggleTime());
+        $('#tour-btn').addEventListener('click', () => (this.ambient ? this.stopAmbient() : this.startAmbient()));
+        $('#sound-btn').addEventListener('click', () => this.setSound(!this.sound.on));
+        this.setHint();
+        addEventListener('keydown', (e) => {
+            if (e.metaKey || e.ctrlKey || e.altKey || document.body.classList.contains('intro')) return;
+            const k = e.key.toLowerCase();
+            if (k === 't') this.toggleTime();
+            else if (k === 'd') this.ambient ? this.stopAmbient() : this.startAmbient();
+            else if (k === 'm') this.setSound(!this.sound.on);
+            else if (k === 'escape' && this.field.focused && !this.field.travel) this.field.overview();
+            else if (k === ' ') { e.preventDefault(); if (!this.field.travel) this.leap(); }
+        });
+    }
+
+    // ---------- drift: the field plays itself ----------
+
+    armIdle() {
+        const reset = () => {
+            clearTimeout(this.idleTimer);
+            this.idleTimer = setTimeout(() => this.startAmbient(), IDLE_MS);
+        };
+        for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(ev, reset, { passive: true });
+        reset();
+    }
+
+    startAmbient() {
+        if (this.ambient) return;
+        this.ambient = true;
+        this.ambientRun = (this.ambientRun || 0) + 1;
+        document.body.classList.add('ambient');
+        $('#tour-btn').setAttribute('aria-pressed', 'true');
+        // Exit on deliberate input. Pointer moves count only past a few pixels, so a resting hand doesn't end it.
+        let origin = null;
+        this.exitAmbient = (e) => {
+            if (e.type === 'pointermove') {
+                origin ??= { x: e.clientX, y: e.clientY };
+                if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < 12) return;
+            }
+            if (e.type === 'keydown' && e.key.toLowerCase() === 'd') return; // the D handler toggles it
+            this.stopAmbient();
+        };
+        if (!saver) setTimeout(() => { // macOS ends a screensaver itself
+            if (!this.ambient) return;
+            for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(ev, this.exitAmbient, { passive: true });
+        }, 400);
+        this.ambientLoop(this.ambientRun);
+    }
+
+    stopAmbient() {
+        if (!this.ambient) return;
+        this.ambient = false;
+        document.body.classList.remove('ambient');
+        $('#tour-btn').setAttribute('aria-pressed', 'false');
+        for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) removeEventListener(ev, this.exitAmbient);
+    }
+
+    async ambientLoop(run) {
+        const alive = () => this.ambient && this.ambientRun === run;
+        const hold = async (ms) => { for (let t = 0; t < ms && alive(); t += 100) await wait(100); };
+        // Hover a few works in turn, as a visitor would: threads out to their echoes, with dates.
+        const browse = async (n) => {
+            for (let k = 0; k < n && alive(); k++) { this.field.setHover(this.randomWork()); await hold(3200); }
+            this.field.setHover(null);
+        };
+        let hops = 0;
+        while (alive()) {
+            while (this.field.travel && alive()) await wait(100);
+            if (!alive()) break;
+            if (!this.field.focused) {
+                await new Promise((r) => this.field.travelTo(this.randomWork(), { onDone: r }));
+                await hold(4500);
+            }
+            if (!alive()) break;
+            // Mark where it's going in the echo strip, then go.
+            const next = this.nextLeap();
+            $('#echo-list').querySelector(`[data-id="${next.data.id}"]`)?.classList.add('next');
+            await hold(1500);
+            if (!alive()) break;
+            await this.journey(next);
+            hops++;
+            await hold(5500);
+            if (alive() && hops % 5 === 0) {
+                this.field.overview();
+                await hold(2500);
+                await browse(3);
+                if (alive() && hops % 10 === 0) {
+                    this.toggleTime();
+                    await hold(4000);
+                    await browse(2);
+                    await hold(1500);
+                    if (alive()) this.toggleTime();
+                    await hold(4000);
+                }
+            }
+        }
+    }
+}
+
+async function boot() {
+    let corpus;
+    try {
+        corpus = await loadCorpus();
+    } catch (error) {
+        console.error('Corpus failed to load:', error);
+        showLoadError();
+        return;
+    }
+    const app = new App(corpus);
+    await app.field.load((p) => { $('#loading-bar').style.width = `${Math.round(p * 100)}%`; });
+    $('#loading').classList.add('hidden');
+    if (saver) { if (params.get('sound') === '1') app.setSound(true); } // the saver host allows audio without a click
+    else if (store.get('bp-sound') === '1') addEventListener('pointerdown', () => app.setSound(true), { once: true });
+
+    window.__bp = {
+        state: () => ({
+            mode: app.field.mode,
+            focused: app.field.focused?.data.id ?? null,
+            hovered: app.field.hovered?.data.id ?? null,
+            travelling: !!app.field.travel,
+            ambient: app.ambient,
+            loaded: app.field.loadedCount(),
+            works: app.field.works.length
+        }),
+        // Screen position of a work, by id or the one nearest the centre of the view.
+        pointAt: (id) => {
+            const f = app.field;
+            const w = id ? f.byId.get(id) : f.works.map((w) => ({ w, p: f.toScreen(w.cur) })).filter((x) => x.p)
+                .sort((a, b) => Math.hypot(a.p.x - f.width / 2, a.p.y - f.height / 2) - Math.hypot(b.p.x - f.width / 2, b.p.y - f.height / 2))[0]?.w;
+            return w ? { id: w.data.id, ...f.toScreen(w.cur) } : null;
+        }
+    };
+    console.log('Blueprint ready.');
+
+    if (params.has('ambient') || params.has('skipintro')) {
+        app.field.assemble();
+        document.body.classList.remove('intro');
+        if (!saver) app.armIdle();
+        if (saver || params.has('ambient')) app.startAmbient();
+    } else {
+        app.intro();
+    }
+}
+
+boot();

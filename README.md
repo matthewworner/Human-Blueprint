@@ -1,148 +1,150 @@
 # The Human Blueprint
 
-A spatial computing experience that reveals the pattern of human mark-making consciousness across 50,000 years.
+**Hands, spirals, eyes, serpents, writing: people have made the same marks for 37,000 years.** 290 public-domain works, from a Chauvet Cave horse panel (c. 35,000 BCE) to 1931, sit on a map of 13 marks. Each one is threaded to its echoes in other eras. It runs in a browser, and as a free screensaver for Mac.
 
-## ⚠️ IMPORTANT: Development Failures
+![The map: 290 works gathered into 13 marks, with a time ruler along the bottom](Docs/screenshots/overview.jpg)
 
-**This project experienced a 48+ hour development failure.** The app failed to load in the browser due to a syntax error that went undetected.
+## Screensaver for Mac
 
-**See:** `DEVELOPMENT_FAILURES.md` for details.
+### [⬇ Download for Mac (HumanBlueprint.saver.zip)](https://github.com/matthewworner/Human-Blueprint/releases/latest/download/HumanBlueprint.saver.zip)
 
-## Status: Boot Verified — Artwork Corpus Blocked
+macOS 13 Ventura or later · 21 MB · signed and notarised by Apple · works offline
 
-The application shell now starts and renders reliably. Automated browser coverage verifies ready state, settings, metadata/texture timeouts and the desktop pointer-gaze → rupture callback path.
+1. **Unzip it.** Double-click the downloaded zip (Safari unzips it for you). You get
+   `HumanBlueprint.saver`.
+2. **Double-click `HumanBlueprint.saver`** and click **Install**.
+3. **Pick it.** System Settings opens on Screen Saver. Scroll down to **Other**, click
+   **The Human Blueprint**, then **Preview** to watch it straight away.
 
-The artwork experience remains blocked: the current 2,041-entry file is mostly generated data with broken remote URLs, so the scene renders coloured placeholders rather than a dependable artwork corpus. See [`STATUS.md`](STATUS.md) for evidence and counts.
+It drifts on its own: it wanders the map, lingers on a few works, then leaps through time from
+one work to an echo of it, with the caption, the echo strip and the year rolling past. Every few
+leaps it pulls back to the whole map, and now and then unfolds it into a timeline. **Options**
+turns on the ambient sound or skips the opening title. Everything it shows is inside it; it
+never goes online.
 
-### Quick Start
+![The screensaver in focus on a Mississippian bottle, threads to its echoes and the time ruler below](Docs/screenshots/screensaver.jpg)
+
+<details>
+<summary><b>Updating, removing, or it doesn't show up</b></summary>
+
+- **Update:** download the new version and double-click it again; choose **Replace**. If the old
+  version keeps playing, open Terminal and run `killall legacyScreenSaver` (or log out and back in).
+- **Remove:** System Settings → Screen Saver, Control-click The Human Blueprint thumbnail →
+  **Delete "The Human Blueprint"**.
+- **Not in the list?** Check it's in your Library: Finder → Go → Go to Folder… →
+  `~/Library/Screen Savers`. If `HumanBlueprint.saver` is there, log out and back in.
+
+</details>
+
+## What you're looking at
+
+| | |
+|:---:|:---:|
+| ![A work in focus, threads running to its echoes](Docs/screenshots/echoes.jpg) | ![The map unfolded into 13 lanes on a time axis](Docs/screenshots/timeline.jpg) |
+| Step close to a work and its echoes in other eras light up | Press T and the map unfolds into a timeline, 35,000 BCE to 1931 |
+
+- **13 marks people keep making:** hands, spirals, eyes, faces, figures, mother and child,
+  horses, birds, serpents, fish, trees, waves and writing. Up to 24 works each.
+- **Echoes are real matches:** every thread joins two works of the same mark from different eras,
+  ranked by how alike they look (scored by CLIP, an image-matching model, on this computer).
+- **Deep time:** cave art from Chauvet, Pech Merle, Lascaux and the Cueva de las Manos, the Venus
+  of Willendorf and a Newgrange spiral stone, then Egypt, Mesopotamia, the Americas, Asia and
+  Europe up to 1931. Dates for cave art are the site's published dating, so they are approximate.
+- **Every work picked by eye:** works the model got wrong (a bull filed under horses, a panel with
+  no writing on it) were reviewed on contact sheets and removed. Each removal and its reason is in
+  [`scripts/corpus-exclude.txt`](scripts/corpus-exclude.txt).
+
+<img src="Docs/screenshots/phone.jpg" width="260" align="right" alt="The Human Blueprint on a phone">
+
+## Run it in a browser
 
 ```bash
 npm install
-npm test
-npm run dev
+npm test        # browser regression (Puppeteer); must pass
+npm run dev     # then open the printed URL
 ```
 
-Then open `http://localhost:5173` and manually judge the visual/audio experience. `npm test` is the required regression check; a passing production build alone is not sufficient.
+Add `?skipintro` to skip the opening, `?ambient=1` to start in drift mode, or `?saver` to see it
+exactly as the screensaver runs.
 
-### Current Feature Status
+| Input | What happens |
+|---|---|
+| Hover a work | Its echoes light up across time, with dates; everything else dims |
+| Click a work | Step close; full-resolution image, caption, echo strip, museum link |
+| Click it again / Space / an echo | Leap through time to an echo, with the year counter rolling |
+| T | Unfold time: the map unwinds into lanes on a time axis (T again folds) |
+| D | Drift: the field plays itself (also starts after 45 s idle) |
+| M | Sound on/off |
+| Esc | Step back to the map |
+| Scroll / drag | Zoom / move |
+| Touch | First tap previews echoes, second tap travels; rotating re-lays out the map |
 
-| Feature | Status |
-|:---|:---|
-| App shell / Three.js scene | **VERIFIED** |
-| Settings panel | **VERIFIED** |
-| Desktop mouse raycast (“gaze”) | **VERIFIED** |
-| Dwell → rupture destination callback | **VERIFIED** |
-| Thread update path | **AUTOMATED PATH VERIFIED**; manual visual review pending |
-| Audio runtime | **NO PAGE ERRORS**; listening test pending |
-| User path tracking | **CODED, NOT MANUALLY VERIFIED** |
-| Artwork corpus | **BLOCKED** — mostly generated records, no local assets |
-| WebXR / visionOS | **NOT VERIFIED / STUB** |
+> **History note:** this project once failed to load for 48 hours unnoticed, and two later visual
+> passes fell short. Always run `npm test` *and* look at it in a browser. See
+> [`DEVELOPMENT_FAILURES.md`](DEVELOPMENT_FAILURES.md).
 
-### Dataset Warning
-
-`public/images.json` contains 2,041 records, but 1,950 are `generated_*`, 1,499 use deliberately fabricated Wikimedia URL patterns, only 41 contain feature vectors, and no artwork files exist locally. Do not self-host the current file wholesale; first select and rights-check a small real corpus.
-
-### What Went Wrong
-
-On 2026-05-16, a code edit introduced a syntax error that broke the app:
-
-```javascript
-// Line 47-48 - BROKEN:
-try {
-    this.personalizationManager = new PersonalizationManager();
-// Missing closing brace - try block never closed
-```
-
-This error prevented the app from loading but went undetected for ~48 hours because:
-- Build appeared to pass (Vite caching)
-- No automated browser testing
-- Multiple AI agents (pi, minimax) failed to catch it
-
-Visit `http://localhost:5173` in your browser.
-
-### Controls
-| Input | Action |
-|-------|--------|
-| Mouse movement | Simulates gaze (highlights images) |
-| Click | Click on images for interaction |
-| Drag | Orbit camera around scene |
-| Dwell (3s default) | Hold mouse over image to trigger rupture |
-| VR Button | Enter WebXR immersive mode |
-| Scroll | Zoom in/out |
-| Settings (bottom-right) | Open settings panel |
-| Escape | Close settings panel |
-
-## Project Structure
+## How it's built
 
 ```
-src/
-  main.js                    # Application entry point
-  core/
-    SceneManager.js          # Three.js scene, camera, renderer, WebXR
-    ImageLoader.js           # Image loading with async handling
-    PositionStrategy.js      # Modular positioning strategies
-    TextureManager.js        # Texture caching and management
-    ArrangementAlgorithm.js  # UMAP-based 3D positioning
-    GazeTracker.js           # Gaze/mouse tracking with raycasting
-    RuptureSystem.js         # 8 rupture types with camera transport
-    ThreadVisualization.js   # Animated connecting threads
-    UserPathTracker.js       # Track user's journey [NEW]
-    UserPathVisualizer.js    # Render path as visual trail [NEW]
-    AudioSystem.js           # Generative ambient soundscapes
-    PersonalizationManager.js # User behavior tracking
-    PostProcessManager.js    # Visual effects (rupture flash)
-    ImageClassifier.js       # Client-side AI classification
-
-public/
-  images.json                # 2,041 records; mostly generated, no local artwork assets
-
-scripts/
-  ingest.js                  # Image ingestion pipeline
-  computeLayout.js          # UMAP layout computation
-  scrape.js                 # Image scraping utilities
+index.html                 page, HUD and styles
+src/field.js               Three.js field: map ↔ timeline layouts, hover, threads, camera flights
+src/main.js                boot, intro, caption, echo strip, time ruler, drift and screensaver modes
+src/sound.js               Web Audio drone, hover tones, leap sweep
+public/corpus.json         290 works: metadata, licence, credit, motif, echoes, motif map
+public/art/                self-hosted WebP (1024 px full, 320 px thumbs)
+public/fonts/              Instrument Serif (SIL OFL), self-hosted so the screensaver needs no network
+scripts/build-corpus.mjs   builds the corpus from open-access APIs + local CLIP (cached in .cache/)
+scripts/corpus-exclude.txt works removed after visual review, with reasons
+scripts/smoke-test.js      npm test
+screensaver/               the macOS .saver: a ScreenSaverView showing the web build in a WKWebView
+scripts/build-saver.sh     build (and --install) the screensaver for this Mac
+scripts/release-saver.sh   Developer ID signed, notarised HumanBlueprint.saver.zip for a release
 ```
 
-## Scripts
+**The corpus** (`npm run corpus`) searches the open-access collections of the Art Institute of
+Chicago, the Cleveland Museum of Art and the Metropolitan Museum of Art for each mark, keeping
+only public-domain (CC0) records with real begin and end years. Cave art comes from public-domain
+and CC0 photos on Wikimedia Commons, a few per site at most. Every image is scored locally
+with CLIP, and up to 24 per mark are picked, spread across eras. Every stage is cached, so
+re-running after editing `corpus-exclude.txt` only redoes selection.
+
+<details>
+<summary><b>Build the screensaver yourself from source</b></summary>
+
+You need Xcode 16 or later, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
+and an Apple ID (a free one is enough). macOS 26.5 and later refuse to load screensavers that are
+not signed with a real certificate, so the build is signed with your own:
+
+1. Xcode → Settings → **Accounts** → add your Apple ID. Xcode creates an *Apple Development*
+   certificate for you.
+2. Build, sign, install, and restart the screensaver host:
 
 ```bash
-npm test             # Browser regression: startup, failure paths, settings and rupture
-npm run dev          # Start development server
-npm run build        # Build for production
-npm run ingest       # Run image ingestion pipeline
-npm run compute-layout  # Compute UMAP layout
+git clone https://github.com/matthewworner/Human-Blueprint.git
+cd Human-Blueprint
+npm install
+scripts/build-saver.sh --install
 ```
 
-## Tech Stack
+If `codesign` says the identity is ambiguous, you have more than one Apple Development
+certificate: run `security find-identity -v -p codesigning` and pass the full name, for example
+`SIGN_ID="Apple Development: Your Name (ABCDE12345)" scripts/build-saver.sh --install`.
 
-| Component | Technology |
-|-----------|------------|
-| 3D Rendering | Three.js |
-| Spatial Computing | WebXR Device API |
-| Audio | Web Audio API |
-| ML Arrangement | UMAP-JS |
-| Build | Vite |
+</details>
 
-## Roadmap
+## Status
 
-### Phase 1 (Next)
-- [ ] Select a small, rights-cleared and metadata-verified demo corpus
-- [ ] Self-host resized artwork assets with attribution/source records
-- [ ] Hand-author or verify the first meaningful rupture connections
-- [ ] Manually assess the complete visual, thread and audio experience
+See [`STATUS.md`](STATUS.md) for evidence, known limits and the next decision. The native
+`visionOS/` and `HumanBlueprint/` folders are separate proof-of-concept stubs.
 
-### Phase 2 (After the core demo works)
-- [ ] Replace hand-authored connections with verified vector neighbours where useful
-- [ ] Verify WebXR on target hardware
-- [ ] Expand ingestion only with provenance and rights metadata
+## Credits and licence
 
-## Documentation
+Artworks are public domain (CC0) via the open-access programmes of the
+[Art Institute of Chicago](https://www.artic.edu/open-access), the
+[Cleveland Museum of Art](https://www.clevelandart.org/open-access) and the
+[Metropolitan Museum of Art](https://metmuseum.github.io/),
+and from public-domain and CC0 photos on [Wikimedia Commons](https://commons.wikimedia.org/).
+Every caption names its source, and Commons photos name the photographer. Instrument Serif is by
+The Instrument Serif Project Authors, under the SIL Open Font License ([`public/fonts/OFL.txt`](public/fonts/OFL.txt)).
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) - System architecture
-- [STATUS.md](STATUS.md) - Verified status, dataset reality and next decision
-- [DEVELOPMENT_FAILURES.md](DEVELOPMENT_FAILURES.md) - Failure history and lessons
-- [Fable 5 revival audit](Docs/qa/2026-07-05-fable5-revival-audit.md) - Original audit plus implementation correction
-- [Docs/](Docs/) - Additional documentation
-
----
-
-*"We've been marking for 50,000 years. We can't stop. This is the map of that compulsion."*
+Code: [MIT](LICENSE).

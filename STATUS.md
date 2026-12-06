@@ -1,109 +1,82 @@
 # The Human Blueprint — Status
 
-**Last updated:** 2026-08-16
+**Last updated:** 2026-12-06
 
 ## Stage
 
-**REAL ART RENDERS, CONNECTIONS ARE REAL, AMBIENT MODE ADDED — on branch `visual-pass`, not yet merged to `main`**
+**REBUILT, DEEPENED, AND A MAC SCREENSAVER — on branch `fresh-look` (off `visual-pass`), not merged, not committed, not pushed.**
 
-The human walkthrough this file has been asking for since 2026-07-26 has now happened (see "2026-08-16 — root-cause visual pass + ambient mode" below). The three bugs that made the previous pass look like "a slideshow, then two pictures with a line" are fixed: real artwork now renders on first load, rupture connections are computed from real visual-similarity data instead of fake tags, and images keep their real proportions instead of being squashed square. An autonomous ambient/screensaver mode was added on top, reusing the existing rupture/thread/audio machinery rather than adding new visual language.
+- **2026-12-05:** the creator asked for a fresh look "now the models have improved". The old corpus was a museum keyword search for "rock" with wrong metadata, so the corpus and the experience were both rebuilt (details below).
+- **2026-12-06:** the creator asked to fix the known limits (thin deep time, small motifs, phone rotation) and to turn it into a screensaver published like Orbitor (Nature vs Noise): a public GitHub repo with a signed, notarised `.saver.zip` release. They asked to keep as much of the app's behaviour in the screensaver as possible. The screensaver is built, notarised and installed on this Mac. Committing, pushing to `matthewworner/Human-Blueprint` and creating the release wait on the creator.
 
-## 2026-08-16 — root-cause visual pass + ambient mode
+## What it is now
 
-**Ask:** look at the repo, improve it, "blow my mind" — the same ask as 2026-08-15, this time diagnosed from a live browser session instead of from reading code, and scoped to root-cause fixes plus one new capability (ambient mode) rather than new "machinery."
+**Corpus — `public/corpus.json`, 290 works, 13 motifs, c. 35,000 BCE → 1931.** Built by `scripts/build-corpus.mjs`:
 
-**What changed (all on branch `visual-pass`):**
+1. Searches three open CC0 museum collections for marks people keep making (hands, spirals, eyes, faces, figures, mother & child, horses, birds, serpents, fish, trees, waves, writing): the Art Institute of Chicago (100 works), the Cleveland Museum of Art (99) and the Metropolitan Museum of Art (83). The Met is also searched with deep-time terms (neolithic, predynastic, cycladic, chalcolithic, bronze age, amulet) and a date window ending at 500 BCE.
+2. Adds cave and megalithic art from **public-domain and CC0 photos on Wikimedia Commons** (8 works): Chauvet, Venus of Willendorf, Pech Merle, Lascaux (photos of its replicas, labelled so), Cueva de las Manos, Newgrange. Commons has no artwork dates, so each site carries its published dating (Wikipedia, checked 2026-12-06) and the caption credits the photographer and licence. Ubirr and Tassili were left out because their art spans tens of millennia. Altamira was dropped because none of its photos survived review as a horse.
+3. 3,374 candidates. Every one is scored locally with CLIP (`@xenova/transformers`, ViT-B/32) against motif prompts and "not the mark" prompts.
+4. Picks up to **24 per motif**, round-robin across 10 eras (from before 10,000 BCE to after 1870), with near-duplicates skipped and a per-site cap on cave photos.
+5. **Visual review on contact sheets**, seven rounds in all: 134 exclusions with reasons in `scripts/corpus-exclude.txt` (hand axes tagged "hand", bulls and rhinos tagged "horse", panels with no writing tagged "writing", near-duplicates).
+6. Precomputes each work's **echoes**: the same motif in other eras, ranked by CLIP image similarity blended with motif scores. **100% of echoes share their motif; median gap 1,499 years.**
+7. Dates come from each source's own begin/end years. Licence is checked per record at build time. Images are self-hosted WebP (320 px thumbs, 1024 px full; 20 MB in total).
 
-1. **Real artwork now renders on load.** `ImageLoader` was gating all 41 textures behind camera proximity (`SceneManager`'s `loadDistance = 30`) with a camera that starts 32.6 units from the nearest work — so a visitor never saw anything but colour placeholders. Corpus is 41 files / 2.2 MB total, so it's now loaded eagerly during the existing loading screen instead. Verified live: `images.json` fetch alone used to produce zero `.webp` requests through hover/dwell/rupture/click/scroll; after the fix, all 41 `.webp` files load on boot (confirmed via network log and a new `window.__bpLoadedTextureCount()` reading 41/41).
-2. **Rupture connections use real similarity.** `RuptureSystem.findConnectedImage()` scored candidates on `colors` (confirmed randomly generated per record by `scripts/ScrapingPipeline.js`, not derived from any pixel) and `region` (`"Unknown"` on 34/41 records) — i.e., close to noise. Every record already carries a real 512-dim feature vector; connection scoring now uses cosine similarity over that instead. Observed live over several ruptures, e.g. a Andean gold Monkey Pendant (800–1500 CE) connecting to a ca. 10,000 BCE Rock Art record, which then connected to a 20th-century Chinese scholar's rock, then a 19th-century one — genuinely plausible form/gesture echoes across large time gaps, not visibly arbitrary pairings.
-3. **Images keep their real proportions.** Every plane was a hardcoded 1.0×1.0 square regardless of source aspect ratio (0.38–2.21 across the corpus). Planes now size from the loaded texture's real aspect ratio.
-4. **Small atmosphere pass.** ACES filmic tone mapping + explicit output colour space (bloom highlights were clipping with no tone mapping set); `FogExp2` for depth cueing in the previously flat black void; tooltip now also shows `culture`/`medium` when present (was fetched, never displayed).
-5. **Ambient/screensaver mode.** New `src/core/AmbientDirector.js`: after 60s idle (or immediately via `?ambient=1`), an autonomous loop settles on a work, shows its title/credit via the existing tooltip, lingers, then calls the same `RuptureSystem.triggerRupture()` a real dwell would — reusing the camera tweening, thread visuals, and audio sting unchanged. `OrbitControls.autoRotate` drifts the camera between beats; HUD/settings/VR-button chrome fades via a `.ambient` body class. Any mouse/keyboard/touch input exits cleanly back to interactive mode (verified via a new `window.__bpAmbientState()` debug hook: `active`/`autoRotate` both flip to `false` immediately on input).
-6. **Fixed a severe pre-existing crash, found during verification.** `RuptureSystem.executeRuptureByType()` → `applyRuptureEffects()` referenced an undefined `destination` variable — the parameter was never threaded through. This path is separate from the dwell-triggered rupture (it's driven by `checkForRuptures()`'s type detectors — rapid movement, pattern recognition, emotional intensity, temporal displacement — which run every frame via `RuptureSystem.update()`, independent of user interaction). `detectEmotionalIntensity()` alone crosses its threshold from session duration alone at ~4 minutes, so **any sufficiently long session, interactive or ambient, hit this crash** before the fix — it froze the render loop entirely (uncaught exception inside the `requestAnimationFrame` callback). This was not introduced by this pass; it predates it and was never exercised by the existing ~15-second smoke test. Fixed by passing `destination` through; confirmed no longer reproduces across multiple rupture cycles with a full-stack-trace error listener attached.
+**Experience — `src/field.js`, `src/main.js`, `src/sound.js`:**
 
-**Verification:** manual, in a live browser (not just tests, per the standing rule above) — first-frame screenshot, multiple tooltip reads, 4+ full rupture cycles watched to completion with an installed `window.onerror` listener, ambient-mode entry/exit state-checked directly via debug hook, a manual orbit-drag to check fog/tone-mapping, and an audio technical check (no console errors/warnings after the first-interaction audio unlock; **subjective loudness/quality was not assessed — needs a human ear**, not a browser automation tool). `npm run build` and `npm test` both green; `npm test` now also covers ambient mode entering via `?ambient=1` and exiting on input.
+- **Intro:** one line over black and an honest count ("290 works · 37,000 years"), then the field rises out of the dark. Click or any key skips it.
+- **The map:** 13 named islands, one per mark, placed by how alike the motifs look. Each island is a sunflower spiral with the oldest work at its heart.
+- **Hover:** the work lifts, everything unrelated dims, gold threads grow out to its echoes with their dates.
+- **Click:** steps close, loads the full-resolution image, shows the echo strip and a museum link.
+- **Leap** (click again, Space, or an echo): the camera dives across time while a year counter rolls.
+- **Unfold time (T):** 13 lanes on a log-time axis, now reaching back to 30,000 BCE.
+- **Drift (D, after 45 s idle, or `?ambient=1`):** the field plays itself. It now also browses: it hovers a few works, marks the echo it will leap to, then leaps; every 5 leaps it pulls back to the map, every 10 it unfolds time.
+- **Sound (M):** off by default.
+- **Phones:** islands stack vertically, two taps to travel, and **rotating re-lays out the map** (new).
 
-**Follow-up same day:** the creator tried `localhost` directly and saw only static rectangles — no connections, no movement. Two real, distinct causes, found by reading the actual gaze code rather than re-guessing:
-- `GazeTracker.detectGaze()` reset the entire dwell timer to zero the instant the raycast missed the current target for even one frame — and targets were often 6-15px on screen, well within normal mouse/trackpad jitter. Added a 400ms grace period before a lost hit actually ends the gaze; a target re-acquired within that window resumes the same dwell instead of restarting it.
-- Default camera sat at `z=50` viewing a corpus whose positions span roughly ±20 units, so every image rendered as a ~6px speck regardless of the fix above. Moved to `z=28` (~1.8x larger on screen) — still shows the whole field, each work now actually reads as a picture.
+**Screensaver — `screensaver/`, `scripts/build-saver.sh`, `scripts/release-saver.sh`:**
 
-Both are on `visual-pass`. `npm run build` / `npm test` still green.
+- A `ScreenSaverView` hosting a `WKWebView` that shows the bundled web build in screensaver mode (`?saver`). Files are served over a private `blueprint://` scheme, so the page's paths and `fetch()` work offline, unchanged.
+- Screensaver mode is drift with nothing to click: no buttons, no museum links, no cursor, captions and echo strip shown. The System Settings preview tile shows just the field.
+- **Options** sheet: ambient sound (off by default) and the opening title line (on by default).
+- Leaves cleanly on macOS 14+ (`com.apple.screensaver.willstop` → exit), and turns off WebKit's occlusion detection, which otherwise freezes the page when the host window looks hidden.
+- Long-run caps for all-night running: travel trail (40 lines), full-resolution textures (LRU of 16), shader time and dash offset wrapped, the visited list capped (50).
+- Self-hosted font (Instrument Serif, SIL OFL), so no network at all. 640 px System Settings thumbnail.
+- Local build is signed with the Apple Development certificate (macOS 26.5+ won't load ad-hoc signed screensavers). The release build is Developer ID signed through Xcode's cloud-managed certificate, notarised with `asc`, stapled: **`spctl`: accepted, source=Notarized Developer ID.**
 
-**Known limitations, not addressed this pass (deliberately out of scope):**
-- The 41-work corpus itself is skewed (13/41 share the exact same `era: -10000` "Rock Art" catalog entry; an 8,300-year gap; nothing after 1906; 59% of titles contain the word "Rock") — real content-depth limitation, not a code problem. Per this file's own standing rule, not treating corpus work as a substitute for the fix above.
-- Freshly noticed during verification: several records store *century* number as if it were a year in `era` (e.g. `era: 20` for a 20th-century object), which the tooltip then displays as "20 CE" — a pre-existing data quality bug in the ingest pipeline, not touched here.
-- `PersonalizationManager` per-key settings persistence bug (save/load collapses all settings into one shared blob) — pre-existing, not visual, not touched.
-- Ambient mode was watched through several cycles (minutes), not hours — no evidence of a long-run memory leak or drift, but also no evidence against one.
-
-## 2026-08-15/16 — agent visual pass (reverted)
-
-Asked to look at the repo and blow the visitor away. **Failed.** Human saw a slideshow, then two pictures with a line — not an experience. The attempt (pair tables, threads, HUD silence, apparitions, presence plan) was **reverted to `6a48a09`**. Do not treat that work as landed. A green `npm test` is not evidence the field is worth looking at.
-
-## Verification
+## Verification (2026-12-06)
 
 | Check | Result | Evidence |
 |:---|:---|:---|
-| Production build | ✅ PASS | `npm run build`: 72 modules, 1.39 MB bundle |
-| Browser smoke test | ✅ PASS | `npm test` |
-| Ready state with a permanently hanging artwork request | ✅ PASS | App becomes ready before textures; LOD queue advances after the 5 s timeout |
-| Hanging `/images.json` request | ✅ PASS | Aborted after 5 s; error remains visible; false ready is prevented |
-| Settings panel | ✅ PASS | Opened by Puppeteer after ready |
-| Desktop pointer-gaze → destination rupture callback | ✅ PASS | Triggered automatically without page errors |
-| Real-network browser run | ✅ PASS for shell | Ready in 759 ms; rupture callback in 3.8 s; zero page errors |
-| Real artwork rendering | ✅ PASS | 41 Met images self-hosted as WebP in `public/images/` (~2.2 MB); smoke test asserts ≥1 texture lands on a plane |
+| `npm test` | ✅ PASS | Hanging-texture boot, hover, focus, leap onto an echo, time mode, corpus timeout, drift enter/exit, and screensaver mode (`?saver`: drifts at once, no buttons, ignores mouse moves, lands on a work, no clickable museum link). Zero page errors. Passed 4 runs in a row after the hover step learned to re-aim (works still flying in could slide out from under the pointer). |
+| `npm run build` | ✅ PASS | 14 modules, 966 kB JS unminified |
+| Screenshots | ✅ DONE | Desktop 1440×900: overview, hover, focus, mid-leap, landed, timeline, intro. Phone 390×844: overview, focus. Found and fixed: phone ruler labels clipped and colliding. Copies in `Docs/screenshots/`. |
+| Rotation | ✅ | Portrait → landscape → portrait re-lays out the map and reframes the camera |
+| Screensaver in a test host | ✅ | A small Swift host loads the built `.saver`: full screen runs intro → drift → focus → leap with caption, echo strip, ruler and year counter, 290/290 textures, font loaded; preview mode shows just the field; the Options sheet exists. Verified without the host's own occlusion workaround. |
+| Release build | ✅ | Archive and Developer ID export succeeded; notarisation Accepted; stapled; `spctl -a -t install`: accepted, Notarized Developer ID. `build/release/HumanBlueprint.saver.zip`, 21 MB. |
+| Installed on this Mac | ✅ | `~/Library/Screen Savers/HumanBlueprint.saver`, beside `NatureVsNoise.saver` |
+| Corpus integrity | ✅ | 290 records, 290 full + 290 thumb files, nothing missing or stale |
 
-## Feature reality
+**Not verified:** the screensaver inside the real System Settings and `legacyScreenSaver` (needs someone at the Mac: pick it, Preview, let it start on its own, wake it); sound by ear; frame rate on real hardware; an all-night run.
 
-| Feature | Current status |
-|:---|:---|
-| App shell / Three.js scene | **VERIFIED** |
-| Settings panel | **VERIFIED** |
-| Desktop mouse raycast (“gaze”) | **VERIFIED** |
-| Dwell → rupture destination callback | **VERIFIED** |
-| Thread creation/update path | **AUTOMATED PATH VERIFIED**; visual quality still needs a manual walkthrough |
-| Audio runtime after user interaction | **NO PAGE ERRORS**; sound quality not manually assessed |
-| Tooltip metadata | **FIXED**; now reads flattened metadata |
-| User-path persistence/visual trail | **CODED, NOT MANUALLY VERIFIED** |
-| WebXR / eye tracking / visionOS | **NOT VERIFIED / NATIVE PORT IS A STUB** |
-| 41 real Met artworks | **SELF-HOSTED + CC0-VERIFIED** — local WebP, real metadata, per-record `licence` block |
+## Known limits
 
-## Dataset reality
-
-`public/images.json` now contains **41 records**, all genuine Met works:
-
-- All 41 point to local assets (`/images/<id>.webp`, ~2.2 MB total, max edge 800 px).
-- All 41 carry real `metadata` (title, artist, date, culture, medium, department) and a 512-dim `featureVector`.
-- The 2,000 fabricated `generated_*` / `upload.wikimedia.org` records were removed by `scripts/curate-met-corpus.js`.
-
-Each record carries a `licence` block (verified via the Met Collection API): all 41 are `isPublicDomain: true` (CC0), with accession number, canonical object URL, the exact source image, and a credit line. The tooltip now shows the credit on hover.
-
-## Implemented revival work
-
-- Metadata-first startup: remote textures no longer gate first render.
-- Five-second timeouts for metadata and texture requests.
-- Shared, timeout-bounded LOD texture queue with cheap colour placeholders.
-- Correct terminal loading/error ownership; metadata failure cannot emit `Blueprint ready.`.
-- Fixed missing rupture update wiring, Three.js `FilmPass` API drift and audio autoplay/custom-binaural runtime errors.
-- Added deterministic Puppeteer coverage in `scripts/smoke-test.js`, exposed as `npm test`.
-- Removed the inactive `TextureDisposalManager` hookup; texture ownership remains in `SceneManager`/`TextureManager`.
-- Curated an honest 41-work corpus: `scripts/curate-met-corpus.js` downloads + resizes the real Met records to local WebP and rewrites `images.json`, dropping the 2,000 fabricated records.
-- Smoke test now targets a real artwork plane (via a minimal debug hook) and asserts a texture actually loads, rather than relying on a fixed coordinate and a stale record count.
-- Licence/provenance enrichment: `scripts/enrich-met-licence.js` records a CC0 `licence` block (accession, object URL, source image, credit) on every record; all 41 verified public domain. Tooltip surfaces the credit.
+- **Five motifs are short of 24:** eyes 21, serpents 21, mother & child 23, trees 18, waves 15. Their candidate pools ran out of works that pass review, and padding with misfits would be worse.
+- **Deep time is still sparse before 3000 BCE:** 17 works, mostly the eight cave and megalithic photos plus early Met objects. 97 of 290 are BCE. Trees and waves still start in the 1500s.
+- **Cave art dates are the site's dating,** not the individual painting's.
+- **The Met's API blocks bursts** (Imperva). The builder waits it out and caches everything, so a cold rebuild is slow (hours) but resumes.
+- CLIP labels are good but not perfect; seven review rounds caught 134 misfires.
 
 ## Next decision
 
-The human walkthrough this section used to ask for is done (see 2026-08-16 above) — real art renders, connections are real, ambient mode works. What's left is the creator's own look at `visual-pass`, and then a decision on:
+1. **Look at it:** pick **The Human Blueprint** in System Settings → Screen Saver (under **Other**) and press **Preview**; and `npm run dev` for the browser version.
+2. **Publish it, when you say so:** commit on `fresh-look`, merge to `main`, push to `matthewworner/Human-Blueprint` (public), then `gh release create v1.0.0 build/release/HumanBlueprint.saver.zip`. The README's download link points at that release.
 
-1. Merge `visual-pass` to `main`, or ask for changes first.
-2. Whether the corpus's content skew (Rock Art / 19th-century Asian prints, per the known limitations above) is worth addressing before growing it further — the licence machinery exists to vet new records, but per this file's own standing rule, don't let corpus work substitute for looking at the result first.
-3. Whether the century/year `era` data bug is worth a quick fix — it's a display-affecting data bug now that real metadata is actually visible in the tooltip.
+## History
 
-## Repository state
+- **2026-12-06**: deep time (Met + Commons cave art), 24 per motif, phone rotation, the macOS screensaver, notarised release build.
+- **2026-12-05**: corpus and experience rebuilt on `fresh-look`.
+- **2026-08-16** (`visual-pass`): real textures, similarity ruptures, ambient mode, render-loop crash fixed. Superseded.
+- **2026-08-15**: "blow the visitor away" pass failed and was reverted to `6a48a09`.
+- **2026-07-26/30**: revival: boot, timeouts, smoke test; 2,000 fabricated records dropped to 41 real Met works.
 
-The revival pass was committed (`7fcc81c`, 2026-07-30) and pushed to `origin/main`. The 2026-08-16 pass (real art rendering, real rupture connections, ambient mode, the `applyRuptureEffects` crash fix) is committed on branch `visual-pass`, not yet merged or pushed. A clean clone of `main` still reproduces the pre-2026-08-16 revival state; check out `visual-pass` for the current work.
-
-See also:
-
-- [`README.md`](README.md)
-- [`DEVELOPMENT_FAILURES.md`](DEVELOPMENT_FAILURES.md)
-- [`Docs/qa/2026-07-05-fable5-revival-audit.md`](Docs/qa/2026-07-05-fable5-revival-audit.md)
+See [`DEVELOPMENT_FAILURES.md`](DEVELOPMENT_FAILURES.md) for the failure narrative and lessons.

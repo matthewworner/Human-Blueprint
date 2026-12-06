@@ -35,3 +35,10 @@ Docs/archive/
 # Xcode user state
 xcuserdata/
 *.xcuserstate
+
+# Corpus build cache (candidate thumbs, CLIP embeddings)
+.cache/
+
+# Screensaver: generated project and the copied web build (scripts/build-saver.sh)
+screensaver/web/
+screensaver/*.xcodeproj/

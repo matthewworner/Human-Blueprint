@@ -1,0 +1,580 @@
+/**
+ * build-corpus.mjs — build the motif corpus behind The Human Blueprint.
+ *
+ * Pulls public-domain (CC0) works from three open museum APIs (Art Institute of
+ * Chicago, Cleveland Museum of Art, The Met), searching for marks humans keep
+ * making: hands, spirals, eyes, faces, figures, animals, trees, waves, writing.
+ * Museums hold almost no Paleolithic art, so a short list of dated cave-art sites
+ * adds public-domain/CC0 photos from Wikimedia Commons (licence checked per file).
+ * CLIP (run locally) scores every candidate against those motifs, the best are
+ * picked with deliberate spread across time, and each work's "echoes" (the same
+ * mark in other eras) precomputed. Motifs are placed so related marks sit together.
+ *
+ *   node scripts/build-corpus.mjs   # every stage is cached, so re-runs only redo selection/layout
+ *
+ * Cache: .cache/corpus/ (gitignored), one candidates file per source: delete one to re-search it.
+ * Output: public/corpus.json + public/art/.
+ * Exclusions after visual review: scripts/corpus-exclude.txt (one key per line).
+ */
+import { readFile, writeFile, mkdir, access, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
+
+const require = createRequire(import.meta.url);
+const sharp = require('sharp');
+
+const CACHE = '.cache/corpus';
+const OUT_JSON = 'public/corpus.json';
+const OUT_ART = 'public/art';
+const UA = 'human-blueprint-corpus/1.0 (open-source art project)';
+const PER_MOTIF = 24;
+
+// label: what visitors see. prompts: what CLIP scores against. queries: museum keyword search.
+const MOTIFS = [
+    { id: 'hand', label: 'Hands', prompts: ['a human hand', 'a handprint', 'an open palm hand gesture', 'a hand stencil on a cave wall'], queries: ['hand', 'hands', 'handprint', 'hand amulet', 'votive hand'] },
+    { id: 'spiral', label: 'Spirals', prompts: ['a spiral', 'a spiral pattern', 'swirling spiral scrolls', 'spirals carved in stone'], queries: ['spiral', 'spirals', 'scroll pattern', 'spiral ornament'] },
+    { id: 'eye', label: 'Eyes', prompts: ['a large staring eye', 'an eye symbol', 'eyes', 'an eye amulet'], queries: ['eye', 'eyes', 'eye idol', 'wedjat', 'eye of horus', 'eye bead', 'eye cup'] },
+    { id: 'face', label: 'Faces', prompts: ['a mask', 'a stylized human face', 'a face looking straight ahead'], queries: ['mask', 'face', 'head'] },
+    { id: 'figure', label: 'Figures', prompts: ['a standing human figure', 'a small figurine of a person', 'a stick figure', 'a small prehistoric figurine of a woman'], queries: ['figurine', 'standing figure', 'idol'] },
+    { id: 'mother', label: 'Mother & child', prompts: ['a mother holding a child', 'a woman holding a baby'], queries: ['mother and child', 'madonna and child', 'nursing'] },
+    { id: 'horse', label: 'Horses', prompts: ['a horse', 'a horse and rider', 'a prehistoric cave painting of a horse'], queries: ['horse', 'horseman', 'rider'] },
+    { id: 'bird', label: 'Birds', prompts: ['a bird', 'a bird with wings'], queries: ['bird', 'owl', 'eagle', 'heron', 'crane', 'peacock', 'falcon'] },
+    { id: 'serpent', label: 'Serpents', prompts: ['a snake', 'a coiled serpent', 'a dragon'], queries: ['snake', 'serpent', 'dragon', 'cobra', 'uraeus', 'naga', 'feathered serpent'] },
+    { id: 'fish', label: 'Fish', prompts: ['a fish', 'fish swimming'], queries: ['fish', 'carp'] },
+    { id: 'tree', label: 'Trees', prompts: ['a tree', 'a tree of life', 'a flowering tree'], queries: ['tree', 'tree of life'] },
+    { id: 'wave', label: 'Waves', prompts: ['ocean waves', 'stylized water waves'], queries: ['wave', 'waves', 'wave pattern', 'sea', 'surf'] },
+    { id: 'writing', label: 'Writing', prompts: ['writing', 'an ancient inscription carved in script', 'calligraphy'], queries: ['calligraphy', 'inscription', 'cuneiform'] }
+];
+// Things museum search returns that are not the mark itself.
+const NEGATIVES = ['a blank sheet of paper', 'a plain undecorated vessel', 'a photograph of a building', 'a piece of furniture', 'a fragment of plain cloth', 'a page of printed text', 'a coin', 'a ruler and a color chart', 'a postage stamp', 'a bison or a bull', 'a map or a diagram'];
+// Broad deep-time searches (Met only): CLIP decides which mark, if any, each result shows.
+const DEEP_QUERIES = ['neolithic', 'predynastic', 'cycladic', 'chalcolithic', 'bronze age', 'amulet'];
+
+// Cave-art sites on Wikimedia Commons. Commons files carry no artwork date, so each site gets its
+// accepted approximate date, from the English Wikipedia article (checked 2026-12-06):
+// Chauvet 37,000–33,500 years ago; Willendorf ~30,000 years ago; Pech Merle Gravettian ~25,000 BC to
+// Magdalenian ~16,000 BC; Lascaux 17,000–22,000 years ago; Altamira Magdalenian 16,590–14,000 years
+// ago (its earliest marks ~36,000); Cueva de las Manos 7,300 BC–AD 700; Newgrange ~3100 BC.
+// Ubirr and Tassili n'Ajjer were left out: their art spans tens of millennia, so no photo has a date.
+// cats: the Commons categories that hold the art itself (not people, maps or museums); replicas: photos of copies;
+// max: at most this many picks from the site. Willendorf is one object photographed 45 times, and most other
+// cave photos show what CLIP files under "horse" but isn't one: Lascaux's and Chauvet's bulls, rhinos and lions,
+// Pech Merle's postcards of stalactites. Altamira was dropped for the same reason: its photos are bison.
+const SITES = [
+    { cats: ['Chauvet Cave'], max: 1, title: 'Chauvet Cave painting', date: 'c. 35,000–31,500 BCE', year: -35000, culture: 'Aurignacian, Ardèche, France', medium: 'Charcoal and ochre on cave wall' },
+    { cats: ['Venus of Willendorf'], max: 1, title: 'Venus of Willendorf', date: 'c. 28,000 BCE', year: -28000, culture: 'Gravettian, Lower Austria', medium: 'Limestone with red ochre' },
+    { cats: ['Grotte du Pech Merle'], max: 1, title: 'Pech Merle cave painting', date: 'c. 25,000–16,000 BCE', year: -25000, culture: 'Gravettian, Lot, France', medium: 'Pigment on cave wall' },
+    { cats: ['Art of Lascaux'], max: 2, replicas: ['Lascaux 2', 'Lascaux 4'], title: 'Lascaux cave painting', date: 'c. 20,000–15,000 BCE', year: -20000, culture: 'Magdalenian, Dordogne, France', medium: 'Pigment on cave wall' },
+    { cats: ['Cave paintings in Cueva de las Manos, Río Pinturas'], title: 'Cueva de las Manos', date: 'c. 7300 BCE–700 CE', year: -7300, culture: 'Río Pinturas, Patagonia, Argentina', medium: 'Mineral pigment on rock' },
+    { cats: ['Megalithic art at Newgrange', 'Entrance Newgrange tomb'], title: 'Newgrange carved stone', date: 'c. 3100 BCE', year: -3100, culture: 'Neolithic, Brú na Bóinne, Ireland', medium: 'Carved stone' }
+];
+
+const ERAS = [-Infinity, -10000, -3000, -1000, 0, 600, 1300, 1600, 1800, 1870, Infinity];
+const eraOf = (y) => ERAS.findIndex((b, i) => y >= b && y < ERAS[i + 1]);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const exists = (p) => access(p).then(() => true, () => false);
+const readJSON = async (p) => JSON.parse(await readFile(p, 'utf8'));
+
+async function fetchRetry(url, opts = {}, tries = 3) {
+    for (let i = 0; ; i++) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 30000);
+        try {
+            const res = await fetch(url, { ...opts, headers: { 'User-Agent': UA, 'AIC-User-Agent': UA, ...opts.headers }, signal: ctrl.signal });
+            if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
+            return res;
+        } catch (e) {
+            if (i >= tries - 1) throw e;
+            await sleep(800 * (i + 1));
+        } finally {
+            clearTimeout(t);
+        }
+    }
+}
+
+/** Downloads a whole file. The timeout covers the body too: a stalled image body once hung the build for an hour. */
+async function fetchBuffer(url, ms = 60000, tries = 3) {
+    for (let i = 0; ; i++) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), ms);
+        try {
+            const res = await fetch(url, { headers: { 'User-Agent': UA, 'AIC-User-Agent': UA }, signal: ctrl.signal }); // AIC's image server 403s without its header
+            if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
+            return Buffer.from(await res.arrayBuffer());
+        } catch (e) {
+            if (i >= tries - 1) throw e;
+            await sleep(800 * (i + 1));
+        } finally {
+            clearTimeout(t);
+        }
+    }
+}
+
+async function pool(items, n, fn) {
+    let i = 0;
+    await Promise.all(Array.from({ length: n }, async () => {
+        while (i < items.length) { const k = i++; await fn(items[k], k); }
+    }));
+}
+
+// ---------- Stage 1: candidates ----------
+
+const AIC_FIELDS = ['id', 'title', 'artist_display', 'date_display', 'date_start', 'date_end', 'place_of_origin', 'medium_display', 'image_id', 'is_public_domain', 'credit_line'];
+
+async function aicSearch(q, ancient, limit) {
+    const filter = [{ term: { is_public_domain: true } }, { exists: { field: 'image_id' } }];
+    if (ancient) filter.push({ range: { date_start: { lte: -500 } } });
+    const body = { q, query: { bool: { filter } }, fields: AIC_FIELDS, limit };
+    const res = await fetchRetry('https://api.artic.edu/api/v1/artworks/search', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const { data } = await res.json();
+    return data.filter((d) => d.is_public_domain && d.image_id).map((d) => ({
+        key: `aic_${d.id}`,
+        source: 'Art Institute of Chicago',
+        title: d.title,
+        artist: (d.artist_display || '').split('\n')[0],
+        date: d.date_display,
+        yearStart: d.date_start,
+        yearEnd: d.date_end,
+        culture: d.place_of_origin || '',
+        medium: d.medium_display || '',
+        thumbUrl: `https://www.artic.edu/iiif/2/${d.image_id}/full/400,/0/default.jpg`,
+        fullUrl: `https://www.artic.edu/iiif/2/${d.image_id}/full/843,/0/default.jpg`,
+        objectUrl: `https://www.artic.edu/artworks/${d.id}`,
+        credit: 'Art Institute of Chicago, CC0 Public Domain Designation'
+    }));
+}
+
+async function cmaSearch(q, ancient, limit) {
+    const url = `https://openaccess-api.clevelandart.org/api/artworks/?q=${encodeURIComponent(q)}&cc0=1&has_image=1&limit=${limit}${ancient ? '&created_before=-500' : ''}`;
+    const { data } = await (await fetchRetry(url)).json();
+    return data.filter((d) => d.share_license_status === 'CC0' && d.images?.web?.url).map((d) => ({
+        key: `cma_${d.id}`,
+        source: 'Cleveland Museum of Art',
+        title: d.title,
+        artist: (d.creators || []).map((c) => c.description).join('; ').split(' (')[0],
+        date: d.creation_date,
+        yearStart: d.creation_date_earliest,
+        yearEnd: d.creation_date_latest,
+        culture: (d.culture || []).join('; ').split(',')[0],
+        medium: d.technique || '',
+        thumbUrl: d.images.web.url,
+        fullUrl: d.images.web.url,
+        objectUrl: d.url,
+        credit: 'Cleveland Museum of Art, Open Access (CC0)'
+    }));
+}
+
+const MET = 'https://collectionapi.metmuseum.org/public/collection';
+
+/**
+ * A GET to an API that blocks bursts (the Met's bot shield, Commons' rate limit), cached on disk
+ * so a re-run never repeats a request. One request per `gap` ms; blocks are waited out.
+ */
+async function politeGet(dir, url, gap) {
+    const file = `${CACHE}/${dir}/${createHash('sha1').update(url).digest('hex')}.json`;
+    if (await exists(file)) return readJSON(file);
+    await mkdir(`${CACHE}/${dir}`, { recursive: true });
+    for (let tries = 0; ; tries++) {
+        await sleep(gap);
+        const res = await fetch(url, { headers: { 'User-Agent': UA } }).catch(() => null);
+        if (res?.status === 404) { await writeFile(file, 'null'); return null; }
+        if (res?.ok) { const j = await res.json(); await writeFile(file, JSON.stringify(j)); return j; }
+        if (tries >= 8) throw new Error(`${dir} unavailable (HTTP ${res?.status ?? 'network error'})`);
+        const wait = Number(res?.headers.get('retry-after')) * 1000 || 60000 * (tries + 1);
+        console.warn(`  ${dir} HTTP ${res?.status ?? 'network error'}; waiting ${Math.round(wait / 1000)} s`);
+        await sleep(wait);
+    }
+}
+const metGet = (path) => politeGet('met', `${MET}/${path}`, 1500);
+
+async function metSearch(q, ancient, limit) {
+    // v1/search was retired on 2026-10-01; v1.1 is paginated (limit/offset), same response shape.
+    const found = await metGet(`v1.1/search?hasImages=true&q=${encodeURIComponent(q)}&limit=${limit}${ancient ? '&dateBegin=-50000&dateEnd=-500' : ''}`);
+    const out = [];
+    for (const id of (found?.objectIDs || []).slice(0, limit)) {
+        const d = await metGet(`v1/objects/${id}`);
+        if (!d?.isPublicDomain || !d.primaryImageSmall) continue;
+        out.push({
+            key: `met_${d.objectID}`,
+            source: 'The Metropolitan Museum of Art',
+            title: d.title,
+            artist: d.artistDisplayName || '',
+            date: d.objectDate,
+            yearStart: d.objectBeginDate,
+            yearEnd: d.objectEndDate,
+            culture: d.culture || d.country || d.period || '',
+            medium: d.medium || '',
+            thumbUrl: d.primaryImageSmall,
+            fullUrl: d.primaryImage || d.primaryImageSmall,
+            objectUrl: d.objectURL,
+            credit: 'The Metropolitan Museum of Art, Open Access (CC0)'
+        });
+    }
+    return out;
+}
+
+/** Runs every motif query (plus any extra motif-less ones) through the given searches, merged by key. */
+async function searchAll(searches, extra = []) {
+    const byKey = new Map();
+    let failed = 0;
+    for (const [motif, q] of [...MOTIFS.flatMap((m) => m.queries.map((q) => [m.id, q])), ...extra.map((q) => [null, q])]) {
+        for (const [fn, ancient, limit, onlyFor] of searches) {
+            if (onlyFor && !onlyFor.includes(motif)) continue;
+            try {
+                for (const c of await fn(q, ancient, limit)) {
+                    if (c.yearStart == null || !Number.isFinite(c.yearStart)) continue;
+                    const prev = byKey.get(c.key) ?? byKey.set(c.key, { ...c, queriedFor: new Set() }).get(c.key);
+                    if (motif) prev.queriedFor.add(motif);
+                }
+            } catch (e) {
+                failed++;
+                console.warn(`  search failed (${q}, ancient=${ancient}): ${e.message}`);
+            }
+            await sleep(150);
+        }
+        console.log(`  ${motif ?? 'deep'}/${q}: ${byKey.size} candidates so far`);
+    }
+    const list = [...byKey.values()].map((c) => ({ ...c, queriedFor: [...c.queriedFor] }));
+    if (failed) throw new Error(`${failed} searches failed; not caching a partial list. Re-run to resume.`);
+    return list;
+}
+
+const commonsApi = (params) => politeGet('commons', `https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ format: 'json', formatversion: '2', ...params })}`, 2000);
+// Commons file URLs now carry a ?utm_… query; build thumbnail paths from the bare URL (it broke 132 of 140 thumbs).
+const commonsThumb = (ii, w) => {
+    const url = ii.url.split('?')[0];
+    return ii.width > w ? `${url.replace('/wikipedia/commons/', '/wikipedia/commons/thumb/')}/${w}px-${url.split('/').pop()}` : url;
+};
+const stripTags = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** Image files directly in a Commons category. */
+async function commonsFiles(cat) {
+    const out = [];
+    let cont = {};
+    do {
+        const j = await commonsApi({ action: 'query', generator: 'categorymembers', gcmtitle: `Category:${cat}`, gcmtype: 'file', gcmlimit: '200', prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiextmetadatafilter: 'License|LicenseShortName|Artist|ImageDescription', ...cont });
+        out.push(...(j.query?.pages ?? []).filter((p) => p.imageinfo));
+        cont = j.continue ?? null;
+    } while (cont);
+    return out;
+}
+
+async function commonsSites() {
+    const out = [];
+    for (const site of SITES) {
+        let kept = 0;
+        const files = [];
+        for (const cat of site.cats) files.push(...(await commonsFiles(cat)));
+        for (const cat of site.replicas ?? []) files.push(...(await commonsFiles(cat)).map((p) => ({ ...p, replica: true })));
+        for (const p of files) {
+            const ii = p.imageinfo[0];
+            const ext = ii.extmetadata ?? {};
+            const lic = ext.License?.value ?? '', short = ext.LicenseShortName?.value ?? '';
+            // Public domain or CC0 only, per file.
+            if (!(/^(pd|cc0)/i.test(lic) || /^(public domain|cc0)/i.test(short))) continue;
+            if (!/jpeg|png/.test(ii.mime) || /stamp|briefmarke|sello|timbre|map\b|plan\b|logo|diagram/i.test(p.title)) continue;
+            const text = `${p.title} ${stripTags(ext.ImageDescription?.value)}`;
+            const replica = p.replica || /replica|réplique|réplica|facsimile|fac-similé|neocueva|lascaux ?(ii|iv|2|4)\b|chauvet ?2\b/i.test(text);
+            out.push({
+                key: `wmc_${p.pageid}`,
+                source: 'Wikimedia Commons',
+                title: replica ? `${site.title} (replica)` : site.title,
+                artist: '',
+                date: site.date,
+                yearStart: site.year,
+                yearEnd: site.year,
+                culture: site.culture,
+                medium: site.medium,
+                thumbUrl: commonsThumb(ii, 500),
+                fullUrl: commonsThumb(ii, 1280),
+                objectUrl: ii.descriptionurl,
+                // Commons author fields often repeat the name (link text + plain text) or carry wiki prefixes.
+                credit: `Photo: ${stripTags(ext.Artist?.value).replace(/^photographer\s+/i, '').replace(/User:/g, '').replace(/^(.+?)\s+\1$/, '$1').replace(/^unknown( author)?$/i, 'unknown') || 'unknown'}, Wikimedia Commons (${short || lic})`,
+                site: site.title,
+                siteMax: site.max,
+                queriedFor: []
+            });
+            kept++;
+        }
+        console.log(`  ${site.title}: ${kept} public-domain/CC0 images`);
+    }
+    return out;
+}
+
+/** One cache file per source, so adding a source doesn't re-search the others. */
+async function cached(name, build) {
+    const path = `${CACHE}/${name}.json`;
+    if (await exists(path)) return readJSON(path);
+    const list = await build();
+    await writeFile(path, JSON.stringify(list, null, 1));
+    return list;
+}
+
+async function stageCandidates() {
+    const museums = await cached('candidates', () => searchAll([[aicSearch, false, 24], [aicSearch, true, 16], [cmaSearch, false, 24], [cmaSearch, true, 16]]));
+    const commons = await cached('candidates-commons', commonsSites);
+    // The Met fills what AIC/Cleveland lack: ancient works for every mark, all eras for the thin ones.
+    const met = await cached('candidates-met', () => searchAll([[metSearch, false, 10, ['hand', 'spiral', 'eye', 'bird', 'serpent', 'wave']], [metSearch, true, 24]], DEEP_QUERIES));
+    const byKey = new Map([...museums, ...met, ...commons].map((c) => [c.key, c]));
+    return [...byKey.values()];
+}
+
+// ---------- Stage 2: thumbnails ----------
+
+async function stageThumbs(cands) {
+    await mkdir(`${CACHE}/thumbs`, { recursive: true });
+    let done = 0;
+    const thumb = async (c) => {
+        const p = `${CACHE}/thumbs/${c.key}.jpg`;
+        if (!(await exists(p))) {
+            if (!/^(aic|cma)_/.test(c.key)) await sleep(700); // the Met and Wikimedia block bursts
+            try {
+                const buf = await fetchBuffer(c.thumbUrl);
+                await sharp(buf).rotate().resize(400, 400, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toFile(p);
+            } catch (e) {
+                c.failed = true;
+            }
+        }
+        if (++done % 100 === 0) console.log(`  thumbs ${done}/${cands.length}`);
+    };
+    const from = (prefix) => cands.filter((c) => c.key.startsWith(prefix));
+    await Promise.all([pool([...from('aic_'), ...from('cma_')], 6, thumb), pool(from('met_'), 1, thumb), pool(from('wmc_'), 1, thumb)]);
+    return cands.filter((c) => !c.failed);
+}
+
+// ---------- Stage 3: CLIP embeddings ----------
+
+async function stageEmbeddings(cands) {
+    const path = `${CACHE}/embeddings.json`;
+    const cache = (await exists(path)) ? await readJSON(path) : {};
+    const { AutoProcessor, CLIPVisionModelWithProjection, AutoTokenizer, CLIPTextModelWithProjection, RawImage } = await import('@xenova/transformers');
+    const id = 'Xenova/clip-vit-base-patch32';
+    const norm = (a) => { const n = Math.hypot(...a); return a.map((x) => x / n); };
+
+    const todo = cands.filter((c) => !cache[c.key]);
+    if (todo.length) {
+        const processor = await AutoProcessor.from_pretrained(id);
+        const vision = await CLIPVisionModelWithProjection.from_pretrained(id);
+        let n = 0;
+        for (const c of todo) {
+            try {
+                const img = await RawImage.read(`${CACHE}/thumbs/${c.key}.jpg`);
+                const { image_embeds } = await vision(await processor(img));
+                cache[c.key] = norm(Array.from(image_embeds.data)).map((x) => +x.toFixed(5));
+            } catch (e) {
+                console.warn(`  embed failed ${c.key}: ${e.message}`);
+            }
+            if (++n % 100 === 0) { console.log(`  embedded ${n}/${todo.length}`); await writeFile(path, JSON.stringify(cache)); }
+        }
+        await writeFile(path, JSON.stringify(cache));
+    }
+
+    const tokenizer = await AutoTokenizer.from_pretrained(id);
+    const textModel = await CLIPTextModelWithProjection.from_pretrained(id);
+    const texts = [...MOTIFS.flatMap((m) => m.prompts.map((p) => `a museum photo of ${p}`)), ...NEGATIVES.map((p) => `a museum photo of ${p}`)];
+    const { text_embeds } = await textModel(tokenizer(texts, { padding: true, truncation: true }));
+    const dim = text_embeds.dims[1];
+    const textVecs = texts.map((_, i) => norm(Array.from(text_embeds.data.slice(i * dim, (i + 1) * dim))));
+    return { image: cache, textVecs };
+}
+
+// ---------- Stage 4: score + select ----------
+
+const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+
+function score(cands, { image, textVecs }) {
+    // Map each prompt back to its motif (or -1 for a negative).
+    const owner = [...MOTIFS.flatMap((m, mi) => m.prompts.map(() => mi)), ...NEGATIVES.map(() => -1)];
+    for (const c of cands) {
+        const v = image[c.key];
+        if (!v) continue;
+        const logits = textVecs.map((t) => 100 * dot(v, t));
+        const max = Math.max(...logits);
+        const exps = logits.map((l) => Math.exp(l - max));
+        const total = exps.reduce((a, b) => a + b, 0);
+        const perMotif = MOTIFS.map(() => 0);
+        let neg = 0;
+        exps.forEach((e, i) => { if (owner[i] < 0) neg += e / total; else perMotif[owner[i]] += e / total; });
+        const best = perMotif.indexOf(Math.max(...perMotif));
+        c.motif = MOTIFS[best].id;
+        c.motifScore = perMotif[best];
+        c.motifProbs = perMotif;
+        c.negScore = neg;
+    }
+}
+
+function select(cands, image, exclude) {
+    const pool = cands.filter((c) => image[c.key] && !exclude.has(c.key) && c.motifScore > 0.35 && c.negScore < 0.3);
+    const chosen = [];
+    for (const m of MOTIFS) {
+        const mine = pool.filter((c) => c.motif === m.id).sort((a, b) => b.motifScore - a.motifScore);
+        // Round-robin across eras so every motif spans as much time as the collections allow.
+        const byEra = new Map();
+        for (const c of mine) { const e = eraOf(c.yearStart); if (!byEra.has(e)) byEra.set(e, []); byEra.get(e).push(c); }
+        const picked = [];
+        while (picked.length < PER_MOTIF && [...byEra.values()].some((l) => l.length)) {
+            for (const list of byEra.values()) {
+                while (list.length) {
+                    const c = list.shift();
+                    // Skip near-duplicates (triptych sheets, multiple views of one object).
+                    const taken = [...chosen, ...picked];
+                    if (c.siteMax && taken.filter((o) => o.site === c.site).length >= c.siteMax) continue;
+                    if (taken.some((o) => dot(image[o.key], image[c.key]) > 0.94)) continue;
+                    picked.push(c);
+                    break;
+                }
+                if (picked.length >= PER_MOTIF) break;
+            }
+        }
+        console.log(`  ${m.id.padEnd(8)} ${String(picked.length).padStart(2)} picked from ${mine.length}, years ${Math.min(...picked.map((c) => c.yearStart))}..${Math.max(...picked.map((c) => c.yearStart))}`);
+        chosen.push(...picked);
+    }
+    return chosen;
+}
+
+// ---------- Stage 5: art files ----------
+
+async function stageArt(chosen) {
+    await mkdir(`${OUT_ART}/thumb`, { recursive: true });
+    await pool(chosen, 2, async (c) => { // gently: the Met blocks bursts
+        try { await artFor(c); } catch (e) { c.failed = true; console.warn(`  ${c.key} dropped: ${e.message}`); }
+    });
+}
+
+async function artFor(c) {
+    const full = `${OUT_ART}/${c.key}.webp`;
+    const thumb = `${OUT_ART}/thumb/${c.key}.webp`;
+    if (!(await exists(full))) {
+        // The AIC image server refuses the larger size for some works; fall back to the 400px one.
+        const buf = await fetchBuffer(c.fullUrl).catch(() => fetchBuffer(c.thumbUrl)).catch(() => null);
+        if (!buf) throw new Error('no image at either size');
+        await sharp(buf).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toFile(full);
+    }
+    if (!(await exists(thumb))) {
+        await sharp(full).resize(320, 320, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 74 }).toFile(thumb);
+    }
+    const meta = await sharp(full).metadata();
+    c.aspect = +(meta.width / meta.height).toFixed(3);
+}
+
+// ---------- Stage 6: echoes + motif map ----------
+
+// Similarity = how it looks (CLIP image vector) blended with which mark it shows (motif scores).
+// Image vectors alone split works by medium (photographed objects vs. prints); the motif term
+// lets a bronze hand and a drawn hand find each other. MOTIF_WEIGHT tunes the blend.
+const MOTIF_WEIGHT = Number(process.env.MOTIF_WEIGHT ?? 1.2);
+function blend(c, image) {
+    const v = [...image[c.key], ...c.motifProbs.map((p) => p * MOTIF_WEIGHT)];
+    const n = Math.hypot(...v);
+    return v.map((x) => x / n);
+}
+
+/** Top two principal components of a few rows, via power iteration on the Gram matrix. */
+function pca2(X) {
+    const n = X.length, d = X[0].length;
+    const mean = Array(d).fill(0);
+    for (const r of X) r.forEach((v, k) => { mean[k] += v / n; });
+    const C = X.map((r) => r.map((v, k) => v - mean[k]));
+    const G = C.map((a) => C.map((b) => dot(a, b)));
+    const top = () => {
+        let v = G.map((_, i) => Math.sin(i + 1));
+        for (let it = 0; it < 300; it++) { const w = G.map((row) => dot(row, v)); const m = Math.hypot(...w); v = w.map((x) => x / m); }
+        return { v, l: dot(v, G.map((row) => dot(row, v))) };
+    };
+    const a = top();
+    G.forEach((row, i) => row.forEach((_, j) => { row[j] -= a.l * a.v[i] * a.v[j]; }));
+    const b = top();
+    return X.map((_, i) => [a.v[i] * Math.sqrt(a.l), b.v[i] * Math.sqrt(b.l)]);
+}
+
+function relate(chosen, image) {
+    const vecs = chosen.map((c) => blend(c, image));
+
+    // Echoes: the same mark in other eras (one per era, so threads cross time), most similar first.
+    // A different motif only gets in as a close visual match, so a thread never joins two unrelated things.
+    const echoes = chosen.map((c, i) => {
+        const ranked = chosen.map((o, j) => ({ j, s: dot(vecs[i], vecs[j]), same: o.motif === c.motif }))
+            .filter(({ j, s }) => j !== i && s < 0.94)
+            .sort((a, b) => b.s - a.s);
+        const best = ranked[0]?.s ?? 0;
+        const seen = new Set([eraOf(c.yearStart)]);
+        const out = [];
+        for (const r of [...ranked.filter((r) => r.same), ...ranked.filter((r) => !r.same && r.s > best - 0.04)]) {
+            const e = eraOf(chosen[r.j].yearStart);
+            if (seen.has(e)) continue;
+            seen.add(e);
+            out.push({ j: r.j, s: r.s });
+            if (out.length === 6) break;
+        }
+        return out.sort((a, b) => b.s - a.s);
+    });
+    const flat = echoes.flatMap((list, i) => list.map((e) => ({ i, j: e.j })));
+    console.log(`  echoes: ${(100 * flat.filter(({ i, j }) => chosen[i].motif === chosen[j].motif).length / flat.length).toFixed(0)}% same motif, median gap ${flat.map(({ i, j }) => Math.abs(chosen[i].yearStart - chosen[j].yearStart)).sort((a, b) => a - b)[flat.length >> 1]} years`);
+
+    // Motif map: each motif's mean look, projected to 2D, so related marks sit side by side.
+    const present = MOTIFS.filter((m) => chosen.some((c) => c.motif === m.id));
+    const means = present.map((m) => {
+        const mine = vecs.filter((_, i) => chosen[i].motif === m.id);
+        return mine[0].map((_, k) => mine.reduce((a, v) => a + v[k], 0) / mine.length);
+    });
+    const P = pca2(means);
+    const ax = Math.max(...P.map((p) => Math.abs(p[0]))), ay = Math.max(...P.map((p) => Math.abs(p[1])));
+    const centers = Object.fromEntries(present.map((m, i) => [m.id, [+(P[i][0] / ax).toFixed(3), +((P[i][1] / ay) * 0.6).toFixed(3)]]));
+    return { echoes, centers };
+}
+
+// ---------- main ----------
+
+const exclude = new Set(((await readFile('scripts/corpus-exclude.txt', 'utf8').catch(() => '')).split('\n').map((l) => l.split('#')[0].trim()).filter(Boolean)));
+await mkdir(CACHE, { recursive: true });
+
+console.log('1/6 candidates');
+let cands = await stageCandidates();
+console.log(`  ${cands.length} unique candidates`);
+console.log('2/6 thumbnails');
+cands = await stageThumbs(cands);
+console.log('3/6 CLIP embeddings');
+const emb = await stageEmbeddings(cands);
+console.log('4/6 score + select');
+score(cands, emb);
+let chosen = select(cands, emb.image, exclude);
+await writeFile(`${CACHE}/chosen.json`, JSON.stringify(chosen.map((c) => ({ key: c.key, motif: c.motif, score: +c.motifScore.toFixed(3), title: c.title, date: c.date, url: `${CACHE}/thumbs/${c.key}.jpg` })), null, 1));
+console.log(`  ${chosen.length} works chosen`);
+console.log('5/6 art files');
+await stageArt(chosen);
+chosen = chosen.filter((c) => !c.failed);
+console.log('6/6 echoes + motif map');
+const { echoes, centers } = relate(chosen, emb.image);
+
+const corpus = {
+    generatedAt: new Date().toISOString(),
+    note: 'Built by scripts/build-corpus.mjs. Museum works are CC0, verified via each museum API at build time. Cave-art photos are public domain or CC0 per their Wikimedia Commons file page, with approximate site dates.',
+    motifs: MOTIFS.filter((m) => centers[m.id]).map(({ id, label }) => ({ id, label, center: centers[id] })),
+    works: chosen.map((c, i) => ({
+        id: c.key,
+        title: c.title,
+        artist: c.artist || '',
+        date: c.date,
+        year: c.yearStart,
+        culture: c.culture,
+        medium: c.medium,
+        motif: c.motif,
+        aspect: c.aspect,
+        echoes: echoes[i].map((e) => chosen[e.j].key),
+        source: c.source,
+        objectUrl: c.objectUrl,
+        credit: c.credit
+    }))
+};
+await writeFile(OUT_JSON, JSON.stringify(corpus));
+
+// Remove art files for works no longer chosen (e.g. after adding exclusions).
+const keep = new Set(chosen.map((c) => c.key));
+const { readdir } = await import('node:fs/promises');
+for (const dir of [OUT_ART, `${OUT_ART}/thumb`]) {
+    for (const f of await readdir(dir)) if (f.endsWith('.webp') && !keep.has(f.replace('.webp', ''))) await rm(`${dir}/${f}`);
+}
+console.log(`wrote ${OUT_JSON}: ${corpus.works.length} works, ${corpus.motifs.length} motifs`);

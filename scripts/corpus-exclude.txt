@@ -1,0 +1,139 @@
+# Works the CLIP pass picked that do not show their motif, or near-duplicates.
+# Reviewed by eye on contact sheets. One key per line; text after # is a note.
+cma_94858  # hand axe, not a hand: Hand Axe
+cma_94848  # hand axe, not a hand: Hand Axe
+aic_69467  # not a hand: Fish Pendant
+aic_34164  # not a hand: Feline Figurine
+cma_299304  # not a spiral: Dish with Maple Leaves in Waves
+aic_54071  # not a spiral: Friendship Quilt
+aic_86467  # not a spiral: Twelve-Point Star Tile
+aic_840  # not a spiral: Earring
+cma_680766  # helmet, not a face: Corinthian Helmet
+cma_95927  # helmet, not a face: Closed Sallet with Grotesque Face (Schem
+cma_150515  # animal, not a figure: Amulet Seal in the Form of a Bull
+cma_146996  # near-duplicate: Figure from a Crèche: Standing Man
+aic_90371  # near-duplicate: Eagle
+aic_87057  # near-duplicate: Small-horned owl, pine, and crescent moo
+cma_159840  # not mother and child: Siddhartha at the Bodhi Tree
+cma_136295  # horse too small to read: Three Horses and Four Grooms
+cma_122340  # horse too small to read: Travelers in Hilly Countryside
+aic_129778  # horse too small to read: Cupid with Bandaged Eyes
+cma_95212  # bird unreadable or still life: Hare, Spoonbill, and Fish
+cma_107385  # bird unreadable or still life: Panel from Model Cooking Stove:  Vermili
+cma_135592  # near-duplicate: Dragon and Tiger
+cma_147541  # near-duplicate: Necklace Bead in the Form of a Fish
+cma_128089  # no visible serpent: Seated Female Figurine
+cma_136928  # no visible serpent: Treasure Box (Wakahuia)
+aic_136432  # no visible serpent: Curling Iron or Hair Crimper
+cma_153837  # no visible serpent: Pediment with the Face of Glory (Kirti-m
+cma_146776  # no visible serpent: Engaged Capital with a Lion and a Basili
+cma_144311  # no visible serpent: Carving
+aic_150739  # not a tree: Furisode
+cma_144732  # not a tree: Storm in the Mountains
+cma_114064  # no visible writing: Border with Double-Headed Birds and Vase
+cma_115449  # no visible writing: Fragment of a Band with Vines and Leaves
+aic_140435  # no visible writing: Historic Spanish Record of the Conquest,
+aic_91892  # no visible writing: Armband Depicting Horse and Rider with A
+cma_101390  # no visible writing: Domestic Shrine
+# Second review pass, on the final corpus
+aic_217770  # no spiral (calligraphy / dragon): Bowl with Calligraphic Design
+aic_21284  # no spiral (calligraphy / dragon): Dish with Dragons Writhing amid Floral S
+cma_159180  # no spiral (calligraphy / dragon): Mirror with a Coiling Dragon
+cma_130939  # animal amulet, not a figure: Amulet in the Form of a Seated Figure wi
+aic_4573  # drawing too faint to read: Mother Nursing Child
+aic_21090  # no visible serpent: Cherry Tree and Pheasant
+aic_94135  # no visible serpent: Bowl with Black Interlocking Lattice on 
+cma_135485  # figurative relief, no writing: Scenes from the Life of Buddha
+aic_183402  # embroidery, no writing: Panel with the Figures of Three Continents
+
+# Third review, 2026-12-06 (after adding the Met and Wikimedia Commons):
+met_548353  # not a hand: Hollow-Base Projectile Point
+cma_96359  # armour, not a depicted hand: Gothic Mitten Gauntlet
+aic_116434  # armour, not a depicted hand: Mitten Gauntlet
+met_241326  # not a hand: Terracotta horse and rider
+met_545852  # not a hand: Face amulet
+aic_25332  # not a spiral: Triptych with Scenes from the Life of Christ
+aic_50884  # not a spiral: Capital with Eagles
+met_325538  # chevrons, not a spiral: Vessel
+aic_37817  # not a spiral: Hieroglyphic Altar
+cma_149955  # waves, not a spiral: Vase (Meiping) with Waves
+met_574095  # plain stone: Mace head
+cma_124775  # not an eye: Button
+met_325600  # plain ring: Bracelet
+met_324939  # not an eye: Lioness head
+aic_134422  # not an eye: Scarab: Cross Pattern
+met_327272  # unreadable dark ring: Spiral
+cma_143006  # not an eye: Prismatic Bead with Ogre Mask
+met_576442  # eyes too small to read: String of beads and amulets
+met_254824  # helmet, not a face: Bronze helmet of Corinthian type
+cma_143264  # no child: Female Tree Deity with Attendant
+cma_138464  # not mother and child: Cupid and Psyche
+met_327237  # no horse: Double-sided stamp seal
+wmc_25976690  # a hyena, and a modern tracing: Chauvet Cave
+wmc_123732099  # a leopard, not a horse: Chauvet Cave
+cma_141444  # armour, not a depicted horse: Armor for Man and Horse
+cma_108785  # griffin, not a bird: The Griffin
+met_325084  # unreadable at size: Champlevé plaque
+met_325668  # griffin, not a bird: Furniture plaque
+met_551945  # not a serpent: Fish hook
+met_568454  # not a serpent: Fish hook
+aic_81765  # a carp, not a serpent: Oniwakamaru subduing the giant carp
+met_36108  # lion, not a serpent: Ema (Votive Painting)
+aic_4016  # owl, not a serpent: Ornament with Owl Mocked by Day Birds
+cma_148814  # not a serpent: Figure of Daoist Immortal He Xiangu
+met_548564  # 1920s facsimile, so its date misleads: Wall painting of a cat killing a serpent
+met_547113  # a knife, not a fish: Fishtail knife
+met_544067  # animals, not writing: Hair Comb
+met_323993  # figures, not writing: Cylinder seal
+cma_124632  # no writing: Plaque
+met_325850  # near-duplicate of other cuneiform letters: Cuneiform tablet
+met_325861  # near-duplicate of other cuneiform letters: Cuneiform tablet
+wmc_147465814  # museum display case, not a hand: Altamira cave painting
+wmc_78155083  # modern drawing of the Newgrange spirals: Newgrange carved stone
+wmc_110840514  # tomb entrance; the carved stone is a speck (kept the close-up): Newgrange carved stone
+wmc_78155082  # modern drawing of the Newgrange carvings: Newgrange carved stone
+wmc_110911639  # tomb entrance, not the carving: Newgrange carved stone
+wmc_110838286  # tomb entrance, not the carving: Newgrange carved stone
+wmc_15371120  # second photo of the same Venus: Venus of Willendorf
+wmc_110742233  # an aurochs, not a horse: Lascaux cave painting
+wmc_265807  # guanacos, not horses: Cueva de las Manos
+wmc_50927329  # human figures, not a horse: Cueva de las Manos
+wmc_349516  # figures, not a horse: Cueva de las Manos
+wmc_110742246  # a wide cave view, not a serpent: Lascaux cave painting
+cma_155560  # ear ornaments, not eyes: Pair of Ear Ornaments
+met_249665  # no eyes visible: Glass eye bead
+met_561534  # a winged cobra (uraeus), not a bird: Winged uraeus amulet
+cma_144274  # no serpent readable: Floor Mosaic Panel: Grape Harvester with Peacock
+met_39091  # the naga (serpent) is too small to read: Miniature Trident with Naga
+met_39602  # the naga (serpent) is too small to read: Halberd Head with Naga and Blades
+cma_150023  # a sea horse, not a serpent: Arion on a Sea Horse
+aic_19165  # a hawk, not a serpent: A Hawk Capturing a Crane in Flight
+met_204983  # candlesticks, not a spiral: Pair of dressing table candlesticks
+met_256130  # a lion head, not a spiral: Terracotta antefix with lion's head
+wmc_4159874  # tomb entrance, not the carving: Newgrange carved stone
+wmc_95094596  # second photo of the same Venus: Venus of Willendorf
+wmc_349649  # a human figure, not a horse: Cueva de las Manos
+wmc_265811  # not a horse: Cueva de las Manos
+wmc_65512017  # a wide cave view, not a horse: Lascaux cave painting (replica)
+wmc_2846254  # bulls, not horses: Lascaux cave painting
+wmc_65512095  # a cow, not a horse: Lascaux cave painting (replica)
+aic_56691  # second copy of an excluded print, no serpent: Ornament with Owl Mocked by Day Birds
+cma_540824  # helmet, not a face: Chalcidian Helmet
+met_202557  # an owl, not a human figure: Owl
+cma_137023  # Vishnu on Garuda, not mother and child: Vishnu Riding on Garuda
+aic_96558  # a donkey, not a horse: The Flight into Egypt
+cma_167671  # too faint to read: Chronophotograph of a Flying Heron
+met_323992  # figures, not writing: Cylinder sea and modern impression: three figures
+met_547403  # too small to read: Cylinder seal
+met_324381  # no writing: Plaque
+aic_22544  # figures, not readable writing: Gyokkashi Eimo before Executing Calligraphy (Gyokkashi no se
+met_325870  # figures, not writing: Furniture plaque carved in relief with bulls and tree
+cma_123533  # near-duplicate of the other satyress figure: Young Satyress Running with an Owl's Nest
+wmc_18033068  # a rhinoceros, not a horse: Chauvet Cave painting
+met_45174  # a dragon, not a fish: Pendant in the shape of a dragon
+met_324599  # ibexes, not writing: Incised furniture plaque
+aic_64936  # no writing visible: Relief Showing the Head of a Winged Genius
+wmc_41964466  # rhinos and aurochs, not horses: Chauvet Cave painting
+met_323804  # combat scenes, no writing visible: Panel fragment
+wmc_29041675  # a bison, not a horse: Altamira cave painting
+met_324925  # a tree, no writing visible: Panel with a youth grasping a tree
