@@ -6,9 +6,9 @@
 
 **Description.** “The Human Blueprint” — 290 public-domain works (c. 35,000 BCE–1931, cave art to modern) on a map of 13 marks humans keep making (hands, spirals, eyes, serpents, writing…). Hover threads each work to its echoes in other eras; click leaps across time; T unfolds the map into a timeline. Three.js web app, and a macOS screensaver published like Orbitor.
 
-**Status:** 🟢 Screensaver ready · publish pending · **Git:** Yes · `fresh-look` (off `visual-pass`, uncommitted, unmerged) · **Last activity:** 2026-12-06 · **Priority:** 4
+**Status:** 🟢 Pushed · release pending · **Git:** Yes · `main` (pushed 2026-12-06) · **Last activity:** 2026-12-06 · **Priority:** 4
 
-> ✅ **SCREENSAVER BUILT, NOTARISED AND INSTALLED 2026-12-06, PUBLISH PENDING.** Corpus deepened to 290 works (Met + Wikimedia Commons cave art), phone rotation fixed, and a macOS screensaver: notarised `build/release/HumanBlueprint.saver.zip` (spctl: Notarized Developer ID), installed in `~/Library/Screen Savers`. `npm test` passes; desktop and phone screenshot-reviewed. Not yet seen in the real System Settings, and sound not judged by ear. Commit, push to `matthewworner/Human-Blueprint` and the v1.0.0 release wait on the creator. See `STATUS.md`.
+> ✅ **PUSHED TO GITHUB 2026-12-06; v1.0.0 RELEASE PENDING.** Corpus deepened to 290 works (Met + Wikimedia Commons cave art), phone rotation fixed, and a macOS screensaver: notarised `build/release/HumanBlueprint.saver.zip` (spctl: Notarized Developer ID), installed in `~/Library/Screen Savers`. `npm test` passes; desktop and phone screenshot-reviewed. Not yet seen in the real System Settings, and sound not judged by ear. Committed and pushed to `main` on `matthewworner/Human-Blueprint`; the v1.0.0 release (which the README's download link needs) waits on the creator. The creator likes it and expects tweaks over the coming weeks. See `STATUS.md`.
 
 **Quick start:**
 ```bash
@@ -26,4 +26,4 @@ npm run dev
 - `STATUS.md` — evidence, limits, next decision
 - `DEVELOPMENT_FAILURES.md` — failure history and lessons
 
-**Next step.** Creator picks The Human Blueprint in System Settings → Screen Saver and previews it (and `npm run dev`). Then, on their word: commit, merge `fresh-look` to `main`, push to `matthewworner/Human-Blueprint`, and `gh release create v1.0.0 build/release/HumanBlueprint.saver.zip`.
+**Next step.** On the creator's word: `gh release create v1.0.0 build/release/HumanBlueprint.saver.zip` (rebuild with `scripts/release-saver.sh` first if anything changed). Then tweaks as the creator asks.

@@ -4,10 +4,10 @@
 
 ## Stage
 
-**REBUILT, DEEPENED, AND A MAC SCREENSAVER — on branch `fresh-look` (off `visual-pass`), not merged, not committed, not pushed.**
+**REBUILT, DEEPENED, AND A MAC SCREENSAVER — committed and pushed to `main` on 2026-12-06. The creator likes it ("its great") and expects tweaks over the coming weeks. v1.0.0 release not yet created.**
 
 - **2026-12-05:** the creator asked for a fresh look "now the models have improved". The old corpus was a museum keyword search for "rock" with wrong metadata, so the corpus and the experience were both rebuilt (details below).
-- **2026-12-06:** the creator asked to fix the known limits (thin deep time, small motifs, phone rotation) and to turn it into a screensaver published like Orbitor (Nature vs Noise): a public GitHub repo with a signed, notarised `.saver.zip` release. They asked to keep as much of the app's behaviour in the screensaver as possible. The screensaver is built, notarised and installed on this Mac. Committing, pushing to `matthewworner/Human-Blueprint` and creating the release wait on the creator.
+- **2026-12-06:** the creator asked to fix the known limits (thin deep time, small motifs, phone rotation) and to turn it into a screensaver published like Orbitor (Nature vs Noise): a public GitHub repo with a signed, notarised `.saver.zip` release. They asked to keep as much of the app's behaviour in the screensaver as possible. The screensaver is built, notarised and installed on this Mac. Committed and pushed to `matthewworner/Human-Blueprint`; creating the release waits on the creator.
 
 ## What it is now
 
@@ -69,7 +69,7 @@
 ## Next decision
 
 1. **Look at it:** pick **The Human Blueprint** in System Settings → Screen Saver (under **Other**) and press **Preview**; and `npm run dev` for the browser version.
-2. **Publish it, when you say so:** commit on `fresh-look`, merge to `main`, push to `matthewworner/Human-Blueprint` (public), then `gh release create v1.0.0 build/release/HumanBlueprint.saver.zip`. The README's download link points at that release.
+2. **Release it, when you say so:** `gh release create v1.0.0 build/release/HumanBlueprint.saver.zip`. The README's download link points at that release and is broken until it exists.
 
 ## History
 
