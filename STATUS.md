@@ -4,7 +4,7 @@
 
 ## Stage
 
-**REBUILT, DEEPENED, AND A MAC SCREENSAVER — pushed to `main` on 2026-12-06. GitHub is set up like Orbitor and the v1.0.0 release is drafted with the notarised zip attached; it goes public on the creator's word. The creator likes it ("its great") and expects tweaks over the coming weeks.**
+**PUBLISHED LIVE ON GITHUB — `v1.0.0` released 2026-12-13 on `matthewworner/Human-Blueprint` with the universal, Developer ID signed, Apple-notarised, stapled `HumanBlueprint.saver.zip` (36 MB) attached and verified live.**
 
 - **2026-12-05:** the creator asked for a fresh look "now the models have improved". The old corpus was a museum keyword search for "rock" with wrong metadata, so the corpus and the experience were both rebuilt (details below).
 - **2026-12-06:** the creator asked to fix the known limits (thin deep time, small motifs, phone rotation) and to turn it into a screensaver published like Orbitor (Nature vs Noise): a public GitHub repo with a signed, notarised `.saver.zip` release. They asked to keep as much of the app's behaviour in the screensaver as possible. The screensaver is built, notarised and installed on this Mac. Committed and pushed to `matthewworner/Human-Blueprint`. Then, on the creator's "prepare it like the orbitor and get the github ready to release": repo description, `SECURITY.md` with private vulnerability reporting on, `LAUNCH.md` (release notes and launch posts), a README releasing section, stale `RELEASE.md`/`ARCHITECTURE.md` moved to `Docs/` with dated names, and the v1.0.0 release drafted. Publishing it waits on the creator.
@@ -51,7 +51,7 @@
 | Screenshots | ✅ DONE | Desktop 1440×900: overview, hover, focus, mid-leap, landed, timeline, intro. Phone 390×844: overview, focus. Found and fixed: phone ruler labels clipped and colliding. Copies in `Docs/screenshots/`. |
 | Rotation | ✅ | Portrait → landscape → portrait re-lays out the map and reframes the camera |
 | Screensaver in a test host | ✅ | A small Swift host loads the built `.saver`: full screen runs intro → drift → focus → leap with caption, echo strip, ruler and year counter, 290/290 textures, font loaded; preview mode shows just the field; the Options sheet exists. Verified without the host's own occlusion workaround. |
-| Release build | ✅ | Archive and Developer ID export succeeded; notarisation Accepted; stapled; `spctl -a -t install`: accepted, Notarized Developer ID. `build/release/HumanBlueprint.saver.zip`, 21 MB. |
+| Release build | ✅ | Archive and Developer ID export succeeded (2026-12-13); notarisation Accepted (`b698ea4f-38f4-4d5e-98ed-6d8878ce4acd`); stapled; `spctl -a -vv -t install`: accepted, Notarized Developer ID (`PMJJD98L5C`). `build/release/HumanBlueprint.saver.zip`, 36 MB (`36,145,655` bytes, sha256 `9de17510…`). Published live as `v1.0.0`. |
 | Release zip matches the code | ✅ | Unzipped: version 1.0.0 (1), macOS 13+, arm64 + x86_64, staple valid, `spctl` Notarized Developer ID, and its `web/` folder is byte-identical to a fresh `npm run build` of the pushed code. The bundle contains no network URLs except comments inside Three.js. |
 | Installed on this Mac | ✅ | `~/Library/Screen Savers/HumanBlueprint.saver`, beside `NatureVsNoise.saver` |
 | Corpus integrity | ✅ | 327 records across 14 motifs, 327 full + 327 thumb WebP files (35 MB), 0 missing |
@@ -65,12 +65,12 @@
 - **Two motifs sit at 20 instead of 24:** eyes (20) and waves (20), after visual pruning kept quality over padding.
 - **Deep-time rock-art dates are approximate site datings,** not individual pigment radiocarbon dates.
 - **The Met's API blocks bursts** (Imperva). The builder waits it out and caches everything, so a cold rebuild is slow (hours) but incremental runs take ~15 seconds.
-- **The v1.0.0 GitHub draft predates both the drift chapters and the global 14-motif corpus:** committed and pushed 2026-12-07; once the creator finishes testing and any tweaks, rebuild the notarised zip (`scripts/release-saver.sh`, ~36 MB), replace the draft asset and notes, and publish on their word.
+- **Release live:** `v1.0.0` is published on GitHub (`https://github.com/matthewworner/Human-Blueprint/releases/tag/v1.0.0`) with the notarised `HumanBlueprint.saver.zip` (matching local sha256) and live README download link verified.
 
 ## Next decision
 
-1. **Look at it:** pick **The Human Blueprint** in System Settings → Screen Saver (under **Other**) and press **Preview**; and `npm run dev` for the browser version.
-2. **Publish it, when you say so:** the v1.0.0 draft on GitHub still carries the pre-chapter, 290-work zip and notes. The drift chapters and global 14-motif corpus (327 marks, c. 73,000 BCE → 2023) are tested, installed on this Mac, and pushed to `main` (2026-12-07). After the creator runs it and asks for any tweaks: rebuild with `scripts/release-saver.sh`, replace the draft asset (`gh release upload v1.0.0 build/release/HumanBlueprint.saver.zip --clobber`) and notes (from `LAUNCH.md`), then publish (`gh release edit v1.0.0 --draft=false`).
+1. **Share & launch:** `v1.0.0` is live and the README download link works (`releases/latest/download/HumanBlueprint.saver.zip`). Upload `Docs/screenshots/social-card.png` as GitHub's Social preview if desired, and post to X / Hacker News when ready.
+2. **Future versions (`v1.0.1` / `v1.1.0`):** bump `MARKETING_VERSION` + `CURRENT_PROJECT_VERSION` in `screensaver/project.yml`, update `CHANGELOG.md`, run `scripts/release-saver.sh`, and create a new GitHub release via `gh release create`.
 
 ## History
 

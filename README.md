@@ -8,7 +8,7 @@
 
 ### [⬇ Download for Mac (HumanBlueprint.saver.zip)](https://github.com/matthewworner/Human-Blueprint/releases/latest/download/HumanBlueprint.saver.zip)
 
-macOS 13 Ventura or later · ~36 MB · signed and notarised by Apple · works offline
+macOS 13 Ventura or later · 36 MB · signed and notarised by Apple · works offline
 
 1. **Unzip it.** Double-click the downloaded zip (Safari unzips it for you). You get
    `HumanBlueprint.saver`.
