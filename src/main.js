@@ -13,6 +13,12 @@ const store = {
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shortPlace = (s) => (s || '').split(/[;,(]/)[0].trim();
+const shortMedium = (s) => {
+    const t = String(s || '').trim();
+    if (t.length <= 80) return t;
+    const stripped = t.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+    return stripped.length <= 92 ? stripped : `${stripped.slice(0, 89)}…`;
+};
 
 async function loadCorpus() {
     const ctrl = new AbortController();
@@ -37,16 +43,18 @@ class App {
         this.sound = new Sound();
         this.ambient = false;
         this.visited = [];
+        this.chapter = null;
         document.body.classList.toggle('saver', saver);
         document.body.classList.toggle('preview', params.has('preview')); // System Settings thumbnail
         this.field = new Field($('#stage'), corpus, {
-            hover: (w) => this.onHover(w),
+            hover: (w, fromTouch) => this.onHover(w, fromTouch),
             focus: (w) => this.onFocus(w),
             select: (w) => this.onSelect(w),
             frame: () => this.placeLabels()
         });
         this.buildLabels();
         this.buildRuler();
+        this.bindRuler();
         this.bindControls();
     }
 
@@ -77,8 +85,9 @@ class App {
 
     // ---------- reactions ----------
 
-    onHover(w) {
+    onHover(w, fromTouch = false) {
         const shown = w || this.field.focused;
+        document.body.classList.toggle('touch-preview', !!(w && fromTouch && !this.field.focused));
         this.caption(shown);
         this.updateRuler();
         if (w) {
@@ -89,10 +98,42 @@ class App {
 
     onFocus(w) {
         document.body.classList.toggle('focused', !!w);
+        document.body.classList.remove('touch-preview');
+        this.field.setEraScrub(null);
         this.caption(w);
         this.echoStrip(w);
+        this.updateFocusNav();
         this.updateRuler();
-        this.setHint();
+    }
+
+    motifOrdered(motif) {
+        return this.field.works.filter((w) => w.data.motif === motif).sort((a, b) => a.data.year - b.data.year);
+    }
+
+    updateFocusNav() {
+        const f = this.field.focused;
+        const prevBtn = $('#prev-btn'), nextBtn = $('#next-btn');
+        if (!f || !prevBtn || !nextBtn) return;
+        const list = this.motifOrdered(f.data.motif);
+        const idx = list.indexOf(f);
+        prevBtn.disabled = idx <= 0;
+        nextBtn.disabled = idx < 0 || idx >= list.length - 1;
+    }
+
+    stepMotif(dir) {
+        const f = this.field.focused;
+        if (!f || this.field.travel) return;
+        const list = this.motifOrdered(f.data.motif);
+        const next = list[list.indexOf(f) + dir];
+        if (next) this.journey(next);
+    }
+
+    openMotif(motif) {
+        if (this.field.travel || this.ambient || saver) return;
+        const oldest = this.motifOrdered(motif)[0];
+        if (!oldest) return;
+        document.body.classList.add('used');
+        this.field.travelTo(oldest, { seconds: reducedMotion ? 0.5 : undefined });
     }
 
     onSelect(w) {
@@ -124,8 +165,12 @@ class App {
         return new Promise((resolve) => {
             const travelEl = $('#travel');
             if (from) {
-                const gap = Math.abs(to.data.year - from.data.year);
-                $('#travel-gap').textContent = `${gap.toLocaleString('en-US')} years apart · ${shortPlace(from.data.culture) || 'unknown'} → ${shortPlace(to.data.culture) || 'unknown'}`;
+                const delta = to.data.year - from.data.year;
+                const gap = Math.abs(delta);
+                const dir = delta > 0 ? 'later' : delta < 0 ? 'earlier' : 'apart';
+                const pA = shortPlace(from.data.culture), pB = shortPlace(to.data.culture);
+                const places = pA && pB ? ` · ${pA} → ${pB}` : pB ? ` · ${pB}` : '';
+                $('#travel-gap').textContent = `${gap ? `${gap.toLocaleString('en-US')} years ${dir}` : 'Same era'}${places}`;
                 travelEl.classList.add('show');
             }
             const t0 = this.field.timeT(from ? from.data.year : to.data.year);
@@ -159,21 +204,43 @@ class App {
         el.classList.toggle('show', !!w);
         if (!w) return;
         const d = w.data;
-        el.querySelector('.motif').textContent = this.motifLabel[d.motif] || '';
-        el.querySelector('h2').textContent = d.title;
         const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+        let step = '';
+        if (this.ambient && this.chapter && w === this.field.focused) {
+            step = `<span class="step">${this.chapter.step} / ${this.chapter.total}</span>`;
+        } else if (!this.ambient && w === this.field.focused) {
+            const list = this.motifOrdered(d.motif);
+            const idx = list.indexOf(w);
+            if (idx >= 0) step = `<span class="step">${idx + 1} / ${list.length}</span>`;
+        }
+        el.querySelector('.motif').innerHTML = `${esc(this.motifLabel[d.motif] || '')}${step}`;
+        el.querySelector('h2').textContent = d.title;
         const lines = [];
         if (d.artist && !/^unknown/i.test(d.artist)) lines.push(esc(d.artist));
         lines.push(esc(d.date) + (d.culture ? ` · ${esc(d.culture)}` : ''));
-        if (d.medium) lines.push(esc(d.medium));
+        if (d.medium) lines.push(`<span class="medium">${esc(shortMedium(d.medium))}</span>`);
         el.querySelector('.meta').innerHTML = lines.join('<br>');
         el.querySelector('.credit').innerHTML = `${esc(d.credit)}${w === this.field.focused && !saver ? ` · <a href="${esc(d.objectUrl)}" target="_blank" rel="noopener">View source ↗</a>` : ''}`;
     }
 
     echoStrip(w) {
         const list = $('#echo-list');
+        const tip = $('#echo-tip');
         list.replaceChildren();
+        if (tip) { tip.classList.remove('show'); tip.textContent = ''; }
         if (!w) return;
+        const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+        const showTip = (e) => {
+            if (!tip || saver || this.ambient) return;
+            const place = shortPlace(e.data.culture);
+            tip.innerHTML = `${esc(e.data.title)}${place ? `<span>${esc(place)}</span>` : ''}`;
+            tip.classList.add('show');
+            this.field.highlightEcho(e);
+        };
+        const hideTip = () => {
+            if (tip) tip.classList.remove('show');
+            this.field.highlightEcho(null);
+        };
         for (const e of [...w.echoes].sort((a, b) => a.data.year - b.data.year)) {
             const b = document.createElement('button');
             b.className = 'echo';
@@ -185,15 +252,13 @@ class App {
             const s = document.createElement('span');
             s.textContent = formatYear(e.data.year);
             b.append(img, s);
-            b.addEventListener('click', () => this.journey(e));
+            b.addEventListener('mouseenter', () => showTip(e));
+            b.addEventListener('mouseleave', hideTip);
+            b.addEventListener('focus', () => showTip(e));
+            b.addEventListener('blur', hideTip);
+            b.addEventListener('click', () => { hideTip(); this.journey(e); });
             list.append(b);
         }
-    }
-
-    setHint() {
-        $('#hint').innerHTML = this.field.focused
-            ? 'Click the mark or press space to leap to its furthest echo &nbsp;·&nbsp; esc to step back'
-            : 'Hover a mark to see its echoes across time &nbsp;·&nbsp; click to step closer &nbsp;·&nbsp; scroll to zoom, drag to move';
     }
 
     // ---------- labels pinned in the field ----------
@@ -201,8 +266,16 @@ class App {
     buildLabels() {
         const root = $('#labels');
         const make = (cls, text) => { const el = document.createElement('div'); el.className = `tag ${cls}`; el.textContent = text; root.append(el); return el; };
-        this.clusterTags = this.field.islands.map((isl) => ({ el: make('cluster', this.motifLabel[isl.motif]), motif: isl.motif }));
-        this.laneTags = this.corpus.motifs.map((m) => ({ el: make('lane', m.label), pos: this.field.laneLabelPos(m.id) }));
+        this.clusterTags = this.field.islands.map((isl) => {
+            const el = make('cluster', this.motifLabel[isl.motif]);
+            el.addEventListener('click', (e) => { e.stopPropagation(); this.openMotif(isl.motif); });
+            return { el, motif: isl.motif };
+        });
+        this.laneTags = this.corpus.motifs.map((m) => {
+            const el = make('lane', m.label);
+            el.addEventListener('click', (e) => { e.stopPropagation(); this.openMotif(m.id); });
+            return { el, pos: this.field.laneLabelPos(m.id) };
+        });
         this.eraTags = this.field.ticks.map((y) => ({ el: make('era', formatYear(y)), pos: this.field.tickPos(y) }));
         this.echoTags = Array.from({ length: 6 }, () => ({ el: make('echo-date', ''), work: null }));
     }
@@ -214,6 +287,7 @@ class App {
         const place = (tag, pos, visible, align = 'center') => {
             const p = visible && f.toScreen(pos);
             tag.el.style.opacity = p ? (tag.opacity ?? 1) : 0;
+            tag.el.classList.toggle('off', !p);
             if (p) tag.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(${align === 'right' ? '-100%' : '-50%'}, -50%)`;
         };
         const overview = !f.focused && !f.travel;
@@ -224,8 +298,10 @@ class App {
         }
         for (const t of this.laneTags) place(t, t.pos, time && !f.travel, 'right');
         for (const t of this.eraTags) place(t, t.pos, time && !f.travel);
+        // Only float echo-date labels on the unfolded timeline or when zoomed close (they pile up in map overview).
         const lit = f.hovered || f.focused;
-        const echoes = lit && !f.travel ? lit.echoes : [];
+        const showEchoDates = lit && !f.travel && (time || camZ < 55);
+        const echoes = showEchoDates ? lit.echoes : [];
         this.echoTags.forEach((t, i) => {
             const e = echoes[i];
             if (e && t.work !== e) { t.work = e; t.el.textContent = formatYear(e.data.year); }
@@ -258,12 +334,63 @@ class App {
     updateRuler() {
         const g = this.rulerLive;
         g.replaceChildren();
-        const w = this.field.hovered || this.field.focused;
-        if (!w) return;
         const NS = 'http://www.w3.org/2000/svg';
         const dot = (work, r, fill) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', `${this.field.timeT(work.data.year) * 100}%`); c.setAttribute('cy', 22); c.setAttribute('r', r); c.setAttribute('fill', fill); g.append(c); };
+        // Keep earlier stops in the current drift chapter softly glowing on the ruler.
+        if (this.ambient && this.chapter?.visited?.length) {
+            for (const v of this.chapter.visited) dot(v, 2.8, 'rgba(242,194,124,0.34)');
+        }
+        const w = this.field.hovered || this.field.focused;
+        if (!w) return;
         for (const e of w.echoes) dot(e, 3, 'rgba(242,194,124,0.55)');
         dot(w, 5, '#f2c27c');
+    }
+
+    bindRuler() {
+        const ruler = $('#ruler');
+        const tip = $('#ruler-tip');
+        if (!ruler || !tip || saver) return;
+        const posT = (e) => {
+            const r = ruler.getBoundingClientRect();
+            return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        };
+        const clear = () => {
+            tip.classList.remove('show');
+            this.field.setEraScrub(null);
+            if (!this.field.travel) this.rulerMarker(null);
+        };
+        ruler.addEventListener('pointermove', (e) => {
+            if (this.ambient || this.field.mode === 'time' || this.field.travel || document.body.classList.contains('intro')) return;
+            const tt = posT(e);
+            const yr = Math.round(this.field.yearAt(tt));
+            tip.textContent = formatYear(yr);
+            tip.style.left = `${Math.max(4, Math.min(96, tt * 100))}%`;
+            tip.classList.add('show');
+            this.rulerMarker(tt);
+            if (!this.field.focused) this.field.setEraScrub(tt);
+        });
+        ruler.addEventListener('pointerleave', clear);
+        ruler.addEventListener('click', (e) => {
+            if (this.ambient || this.field.mode === 'time' || this.field.travel || document.body.classList.contains('intro')) return;
+            const tt = posT(e);
+            clear();
+            const f = this.field.focused;
+            if (f) {
+                const nearEcho = f.echoes
+                    .map((ec) => ({ ec, d: Math.abs(this.field.timeT(ec.data.year) - tt) }))
+                    .filter((x) => x.d < 0.03)
+                    .sort((a, b) => a.d - b.d)[0]?.ec;
+                if (nearEcho) { this.journey(nearEcho); return; }
+            }
+            const nearest = this.field.works.reduce((best, w) => (
+                Math.abs(this.field.timeT(w.data.year) - tt) < Math.abs(this.field.timeT(best.data.year) - tt) ? w : best
+            ), this.field.works[0]);
+            if (nearest) {
+                document.body.classList.add('used');
+                if (f) this.journey(nearest);
+                else this.field.travelTo(nearest, { seconds: reducedMotion ? 0.5 : undefined });
+            }
+        });
     }
 
     rulerMarker(tt) {
@@ -289,10 +416,12 @@ class App {
     }
 
     bindControls() {
+        $('#back-btn').addEventListener('click', () => { if (this.field.focused && !this.field.travel) this.field.overview(); });
+        $('#prev-btn').addEventListener('click', () => this.stepMotif(-1));
+        $('#next-btn').addEventListener('click', () => this.stepMotif(1));
         $('#time-btn').addEventListener('click', () => this.toggleTime());
         $('#tour-btn').addEventListener('click', () => (this.ambient ? this.stopAmbient() : this.startAmbient()));
         $('#sound-btn').addEventListener('click', () => this.setSound(!this.sound.on));
-        this.setHint();
         addEventListener('keydown', (e) => {
             if (e.metaKey || e.ctrlKey || e.altKey || document.body.classList.contains('intro')) return;
             const k = e.key.toLowerCase();
@@ -300,6 +429,8 @@ class App {
             else if (k === 'd') this.ambient ? this.stopAmbient() : this.startAmbient();
             else if (k === 'm') this.setSound(!this.sound.on);
             else if (k === 'escape' && this.field.focused && !this.field.travel) this.field.overview();
+            else if (k === 'arrowleft' && this.field.focused && !this.field.travel) { e.preventDefault(); this.stepMotif(-1); }
+            else if (k === 'arrowright' && this.field.focused && !this.field.travel) { e.preventDefault(); this.stepMotif(1); }
             else if (k === ' ') { e.preventDefault(); if (!this.field.travel) this.leap(); }
         });
     }
@@ -319,6 +450,8 @@ class App {
         if (this.ambient) return;
         this.ambient = true;
         this.ambientRun = (this.ambientRun || 0) + 1;
+        this.field.dwellBreath = true;
+        this.field.setEraScrub(null);
         document.body.classList.add('ambient');
         $('#tour-btn').setAttribute('aria-pressed', 'true');
         // Exit on deliberate input. Pointer moves count only past a few pixels, so a resting hand doesn't end it.
@@ -341,9 +474,13 @@ class App {
     stopAmbient() {
         if (!this.ambient) return;
         this.ambient = false;
-        document.body.classList.remove('ambient');
+        this.field.dwellBreath = false;
+        this.chapter = null;
+        document.body.classList.remove('ambient', 'chapter-opening');
         $('#tour-btn').setAttribute('aria-pressed', 'false');
         for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) removeEventListener(ev, this.exitAmbient);
+        this.caption(this.field.focused || this.field.hovered);
+        this.updateRuler();
     }
 
     /** Drift's next stop: later in time, near an even step towards the mark's newest work, along an echo when one fits. */
@@ -374,28 +511,42 @@ class App {
             const works = this.field.works.filter((w) => w.data.motif === motif).sort((a, b) => a.data.year - b.data.year);
             if (this.field.mode === 'time') { this.toggleTime(); await hold(3500); }
             else if (this.field.focused) { this.field.overview(); await hold(2500); }
-            // Where the mark begins: its oldest work, threads out to its echoes. Then name the chapter and go there.
-            let f = works[0];
+            // Pre-plan the chapter stops so the step counter (1 / N) is always exact.
+            const stops = [works[0]];
+            for (let left = 5; left > 0; left--) {
+                const next = this.chapterStep(stops.at(-1), works, left);
+                if (!next) break;
+                stops.push(next);
+            }
+            // Where the mark begins: its oldest work, threads out to its echoes. Then name the chapter cleanly and fly in.
+            let f = stops[0];
+            this.chapter = { step: 1, total: stops.length, visited: [] };
             this.field.setHover(f);
             await hold(3500);
             if (!alive()) break;
+            document.body.classList.add('chapter-opening');
             $('#travel-year').textContent = this.motifLabel[motif];
             $('#travel-gap').textContent = `${formatYear(f.data.year)} → ${formatYear(works.at(-1).data.year)}`;
             travelEl.classList.add('show');
-            await new Promise((r) => this.field.travelTo(f, { onProgress: (e, k) => k > 0.84 && travelEl.classList.remove('show'), onDone: r }));
+            await new Promise((r) => this.field.travelTo(f, {
+                onProgress: (e, k) => { if (k > 0.84) { travelEl.classList.remove('show'); document.body.classList.remove('chapter-opening'); } },
+                onDone: r
+            }));
+            document.body.classList.remove('chapter-opening');
             travelEl.classList.remove('show');
             await hold(4500);
-            for (let left = 5; left > 0 && alive(); left--) {
-                const next = this.chapterStep(f, works, left);
-                if (!next) break;
+            for (let s = 1; s < stops.length && alive(); s++) {
+                const next = stops[s];
                 $('#echo-list').querySelector(`[data-id="${next.data.id}"]`)?.classList.add('next'); // mark it in the strip, then go
                 await hold(1500);
                 if (!alive()) break;
+                this.chapter = { step: s + 1, total: stops.length, visited: stops.slice(0, s) };
                 await this.journey(next);
                 f = next;
                 await hold(5500);
             }
             if (alive() && ++chapters % 3 === 0) { // the recap
+                this.chapter = null;
                 this.toggleTime();
                 await hold(3500);
                 if (alive()) this.field.setHover(works[0]);

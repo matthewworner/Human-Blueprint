@@ -73,15 +73,17 @@ exactly as the screensaver runs.
 
 | Input | What happens |
 |---|---|
-| Hover a work | Its echoes light up across time, with dates; everything else dims |
-| Click a work | Step close; full-resolution image, caption, echo strip, museum link |
-| Click it again / Space / an echo | Leap through time to an echo, with the year counter rolling |
-| T | Unfold time: the map unwinds into lanes on a time axis (T again folds) |
-| D | Drift: the field plays itself (also starts after 45 s idle) |
+| Hover a mark | Its echoes light up across time; everything else dims |
+| Click a mark or any island/lane label | Step close to the mark (or open that motif from its oldest mark) |
+| ← / → (or top-right buttons) | Step chronologically backward or forward through the current mark |
+| Click focused mark / Space / an echo | Leap through time to an echo, with the year counter rolling (hover an echo to preview its title) |
+| Scrub / click the bottom time ruler | Light up marks from any era across 75,000 years, or click to jump there |
+| T | Unfold time: the map unwinds into 14 lanes on a time axis (T again folds) |
+| D | Drift: the field plays itself in chapters (also starts after 45 s idle) |
 | M | Sound on/off |
-| Esc | Step back to the map |
+| Esc (or ← Map) | Step back to the map |
 | Scroll / drag | Zoom / move |
-| Touch | First tap previews echoes, second tap travels; rotating re-lays out the map |
+| Touch | First tap previews echoes, second tap steps closer; rotating re-lays out the map |
 
 > **History note:** this project once failed to load for 48 hours unnoticed, and two later visual
 > passes fell short. Always run `npm test` *and* look at it in a browser. See

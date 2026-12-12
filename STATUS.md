@@ -1,6 +1,6 @@
 # The Human Blueprint — Status
 
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-13
 
 ## Stage
 
@@ -74,7 +74,8 @@
 
 ## History
 
-- **2026-12-06**: deep time (Met + Commons cave art), 24 per motif, phone rotation, the macOS screensaver, notarised release build.
+- **2026-12-13:** UI and screensaver polish (caption & mobile echo scrims, clickable island/lane labels, `← Map` and `←`/`→` chronological controls, echo thumbnail hover tooltips with single-thread highlight, interactive era-scrubbing bottom time ruler, clean screensaver chapter title cards, exact `1 / N` step breadcrumbs, forward-time leap phrasing, gentle dwell push-in, clean Wellcome titles/mediums, close-up Sulawesi hand stencils, and `Docs/screenshots/social-card.png`). Rebuilt, tested (`npm test`), installed on this Mac, and pushed to `main`.
+- **2026-12-06:** deep time (Met + Commons cave art), 24 per motif, phone rotation, the macOS screensaver, notarised release build.
 - **2026-12-05**: corpus and experience rebuilt on `fresh-look`.
 - **2026-08-16** (`visual-pass`): real textures, similarity ruptures, ambient mode, render-loop crash fixed. Superseded.
 - **2026-08-15**: "blow the visitor away" pass failed and was reverted to `6a48a09`.

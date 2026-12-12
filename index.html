@@ -39,8 +39,12 @@
         #brand h1 { font-family: var(--serif); font-weight: 400; font-size: 22px; letter-spacing: 0.01em; }
         #brand p { font-size: 12px; color: var(--ink-3); margin-top: 2px; letter-spacing: 0.02em; }
 
-        #controls { position: fixed; top: var(--pad); right: var(--pad); display: flex; gap: 8px; }
-        .pill { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: rgba(12, 11, 14, 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 8px; transition: color 0.2s, border-color 0.2s, background 0.2s; }
+        #controls { position: fixed; top: var(--pad); right: var(--pad); display: flex; gap: 8px; align-items: center; z-index: 4; }
+        .focus-nav { display: none; gap: 6px; align-items: center; margin-right: 4px; }
+        body.focused:not(.ambient):not(.saver) .focus-nav { display: inline-flex; }
+        .pill { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: rgba(12, 11, 14, 0.65); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 13px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 8px; transition: color 0.2s, border-color 0.2s, background 0.2s, opacity 0.2s; }
+        .pill.icon-pill { width: 36px; padding: 0; justify-content: center; font-size: 15px; }
+        .pill:disabled { opacity: 0.28; pointer-events: none; }
         .pill:hover, .pill:focus-visible { color: var(--ink); border-color: rgba(246, 240, 230, 0.32); outline: none; }
         .pill[aria-pressed="true"] { color: var(--bg); background: var(--gold); border-color: var(--gold); }
         .pill kbd { font: 11px var(--sans); opacity: 0.55; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
@@ -48,36 +52,45 @@
         #sound-btn svg { width: 16px; height: 16px; }
         #sound-btn[aria-pressed="false"] .on, #sound-btn[aria-pressed="true"] .off { display: none; }
 
-        /* Caption: whatever you're hovering or standing in front of. */
-        #caption { position: fixed; left: var(--pad); bottom: calc(var(--pad) + 64px); width: min(380px, calc(100vw - 2 * var(--pad))); pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
+        /* Caption: whatever you're hovering or standing in front of, backed by a soft dark radial scrim. */
+        #caption { position: fixed; left: var(--pad); bottom: calc(var(--pad) + 64px); width: min(390px, calc(100vw - 2 * var(--pad))); pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); z-index: 3; text-shadow: 0 1px 14px rgba(4, 3, 6, 0.92), 0 0 4px rgba(4, 3, 6, 0.85); }
+        #caption::before { content: ''; position: absolute; inset: -34px -48px -28px -36px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 24% 68%, rgba(8, 7, 10, 0.88) 0%, rgba(8, 7, 10, 0.62) 52%, rgba(8, 7, 10, 0) 80%); }
         #caption.show { opacity: 1; transform: none; }
-        #caption .motif { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+        #caption .motif { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+        #caption .motif .step { color: var(--ink-3); font-variant-numeric: tabular-nums; letter-spacing: 0.1em; }
         #caption h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; line-height: 1.08; margin: 6px 0 8px; text-wrap: balance; }
         #caption .meta { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+        #caption .medium { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-2); opacity: 0.85; }
         #caption .credit { font-size: 11px; color: var(--ink-3); margin-top: 8px; }
+        #caption .touch-cue { display: none; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); margin-top: 8px; }
+        body.touch-preview:not(.focused) #caption .touch-cue { display: block; }
         #caption a { color: var(--ink-2); pointer-events: auto; }
         body.focused #caption { pointer-events: auto; }
 
         /* Echo strip: a focused work's nearest look-alikes, oldest to newest. */
-        #echoes { position: fixed; right: var(--pad); bottom: calc(var(--pad) + 64px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; opacity: 0; pointer-events: none; transition: opacity 0.4s var(--ease); }
+        #echoes { position: fixed; right: var(--pad); bottom: calc(var(--pad) + 64px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; opacity: 0; pointer-events: none; transition: opacity 0.4s var(--ease); z-index: 3; }
         body.focused #echoes { opacity: 1; pointer-events: auto; }
         body.ambient #echoes { opacity: 0; pointer-events: none; }
-        #echoes .label { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); }
+        #echo-tip { max-width: 380px; text-align: right; font-size: 12px; line-height: 1.35; color: var(--ink); opacity: 0; transform: translateY(3px); transition: opacity 0.18s var(--ease), transform 0.18s var(--ease); pointer-events: none; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95); min-height: 17px; }
+        #echo-tip.show { opacity: 1; transform: none; }
+        #echo-tip span { color: var(--ink-2); margin-left: 6px; }
+        #echoes .label { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-3); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9); }
         #echo-list { display: flex; gap: 8px; }
         .echo { width: 72px; text-align: left; opacity: 0.8; transition: opacity 0.2s, transform 0.3s var(--ease); }
         .echo:hover, .echo:focus-visible { opacity: 1; transform: translateY(-3px); outline: none; }
         .echo img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; display: block; border: 1px solid var(--line); background: #15131a; }
         .echo:hover img, .echo:focus-visible img { border-color: var(--gold); }
-        .echo span { display: block; font-size: 11px; color: var(--ink-2); margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .echo span { display: block; font-size: 11px; color: var(--ink-2); margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95); }
 
         /* Soft shade behind the HUD so text stays legible over artworks. */
-        #shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(8,7,10,0.72), rgba(8,7,10,0) 120px), linear-gradient(to top, rgba(8,7,10,0.85), rgba(8,7,10,0) 240px); }
+        #shade { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(8,7,10,0.72), rgba(8,7,10,0) 120px), linear-gradient(to top, rgba(8,7,10,0.9), rgba(8,7,10,0) 250px); }
         body.intro #shade, body.intro #caption, body.intro #labels { opacity: 0; }
+        body.chapter-opening #caption, body.chapter-opening #echoes { opacity: 0 !important; pointer-events: none !important; }
         #labels { transition: opacity 1.2s var(--ease); }
         body.ambient #caption .credit { display: none; }
 
         /* Screensaver (?saver): drift with the full display, minus anything to click. */
-        body.saver #controls, body.saver #hint { display: none; }
+        body.saver #controls, body.saver #hint, body.saver #echo-tip, body.saver #ruler-tip { display: none; }
         body.saver.ambient #brand, body.saver.ambient #ruler { opacity: 1; }
         body.saver.ambient.time #ruler { opacity: 0; }
         body.saver.ambient.focused #echoes { opacity: 1; }
@@ -88,27 +101,32 @@
         /* The small System Settings thumbnail: just the field. */
         body.preview #brand, body.preview #caption, body.preview #echoes, body.preview #ruler, body.preview #labels, body.preview #travel, body.preview #shade { display: none; }
 
-        /* Time ruler: where in 10,000 years the thing you're looking at sits. */
-        #ruler { position: fixed; left: var(--pad); right: var(--pad); bottom: var(--pad); height: 40px; pointer-events: none; }
+        /* Time ruler: where in 75,000 years the thing you're looking at sits (interactive in browser). */
+        #ruler { position: fixed; left: var(--pad); right: var(--pad); bottom: var(--pad); height: 42px; pointer-events: auto; cursor: ew-resize; z-index: 3; }
+        body.saver #ruler, body.ambient #ruler, body.time #ruler, body.intro #ruler { pointer-events: none; cursor: default; }
         #ruler svg { width: 100%; height: 100%; overflow: visible; }
         body.time #ruler { opacity: 0; }
-        #ruler text { font: 10px var(--sans); fill: var(--ink-3); letter-spacing: 0.04em; }
+        #ruler text { font: 10px var(--sans); fill: var(--ink-3); letter-spacing: 0.04em; user-select: none; }
+        #ruler-tip { position: absolute; bottom: 38px; left: 0; transform: translateX(-50%); padding: 3px 9px; border-radius: 10px; border: 1px solid rgba(242, 194, 124, 0.35); background: rgba(12, 11, 14, 0.88); color: var(--gold); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+        #ruler-tip.show { opacity: 1; }
 
         /* The year counter that rolls while you travel. */
-        #travel { position: fixed; left: 0; right: 0; top: 14vh; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.5s var(--ease); }
+        #travel { position: fixed; left: 0; right: 0; top: 14vh; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.5s var(--ease); z-index: 5; }
         #travel.show { opacity: 1; }
         #travel-year { font-family: var(--serif); font-size: clamp(64px, 11vw, 148px); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; text-shadow: 0 0 40px rgba(0, 0, 0, 0.8); }
         #travel-gap { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-top: 10px; text-shadow: 0 0 20px rgba(0, 0, 0, 0.9); }
 
         /* Labels pinned to positions in the 3D field. */
-        #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-        .tag { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; transition: opacity 0.6s var(--ease); }
-        .tag.cluster { font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink); text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 18px #000; }
-        .tag.lane { font-family: var(--serif); font-size: 18px; color: var(--ink); text-shadow: 0 0 8px #000; }
+        #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+        .tag { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; transition: opacity 0.6s var(--ease), color 0.2s; }
+        .tag.cluster { font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink); text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 18px #000; pointer-events: auto; cursor: pointer; padding: 4px 6px; }
+        .tag.lane { font-family: var(--serif); font-size: 18px; color: var(--ink); text-shadow: 0 0 8px #000; pointer-events: auto; cursor: pointer; padding: 2px 6px; }
+        .tag.cluster:hover, .tag.lane:hover { color: var(--gold); }
+        .tag.off, body.saver .tag, body.ambient .tag { pointer-events: none !important; cursor: default; }
         .tag.era { font-size: 10px; letter-spacing: 0.08em; color: var(--ink-3); }
         .tag.echo-date { font-size: 12px; color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 0 0 8px rgba(0, 0, 0, 1), 0 0 2px rgba(0, 0, 0, 1); }
 
-        #hint { position: fixed; left: 50%; bottom: calc(var(--pad) + 52px); transform: translateX(-50%); font-size: 12px; color: var(--ink-3); letter-spacing: 0.02em; pointer-events: none; white-space: nowrap; transition: opacity 0.8s var(--ease); }
+        #hint { position: fixed; left: 50%; bottom: calc(var(--pad) + 52px); transform: translateX(-50%); font-size: 12px; color: var(--ink-3); letter-spacing: 0.02em; pointer-events: none; white-space: nowrap; transition: opacity 0.8s var(--ease); z-index: 2; }
         body.focused #hint, body.used #hint { opacity: 0; }
 
         /* Intro: two lines over black, then the field assembles. */
@@ -126,14 +144,20 @@
         #loading button { margin-top: 8px; padding: 10px 20px; border-radius: 18px; background: var(--ink); color: var(--bg); }
 
         @media (max-width: 720px) {
-            #controls { top: calc(var(--pad) + 46px); left: var(--pad); right: auto; }
-            .pill { height: 32px; font-size: 12px; padding: 0 12px; }
-            #sound-btn { width: 32px; }
+            #controls { top: calc(var(--pad) + 46px); left: var(--pad); right: auto; flex-wrap: wrap; max-width: calc(100vw - 2 * var(--pad)); gap: 6px; }
+            .pill { height: 32px; font-size: 12px; padding: 0 11px; }
+            .pill.icon-pill, #sound-btn { width: 32px; }
             #ruler .minor, #ruler .mid { display: none; }
             #ruler .first { text-anchor: start; }
             #ruler .last { text-anchor: end; }
-            #echoes { left: var(--pad); right: auto; align-items: flex-start; top: calc(var(--pad) + 92px); bottom: auto; }
-            .echo, .echo img { width: 54px; } .echo img { height: 54px; }
+            #echoes { left: var(--pad); right: var(--pad); align-items: flex-start; top: calc(var(--pad) + 92px); bottom: auto; }
+            #echoes::before { content: ''; position: absolute; inset: -16px calc(-1 * var(--pad)) -24px calc(-1 * var(--pad)); z-index: -1; pointer-events: none; background: linear-gradient(to bottom, rgba(8, 7, 10, 0.88) 0%, rgba(8, 7, 10, 0.65) 72%, rgba(8, 7, 10, 0) 100%); }
+            body.focused .tag.echo-date { display: none; }
+            #echo-tip { display: none; }
+            #echo-list { max-width: 100%; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; gap: 6px; }
+            #echo-list::-webkit-scrollbar { display: none; }
+            .echo { flex: 0 0 auto; width: 50px; }
+            .echo img { width: 50px; height: 50px; }
             #caption h2 { font-size: 22px; }
             #hint { display: none; }
             .pill kbd { display: none; }
@@ -159,6 +183,11 @@
     </header>
 
     <div id="controls" class="hud">
+        <div id="focus-nav" class="focus-nav">
+            <button id="back-btn" class="pill" title="Step back to the map (Esc)">← Map <kbd>Esc</kbd></button>
+            <button id="prev-btn" class="pill icon-pill" aria-label="Earlier mark in this motif" title="Earlier in this mark (←)">←</button>
+            <button id="next-btn" class="pill icon-pill" aria-label="Later mark in this motif" title="Later in this mark (→)">→</button>
+        </div>
         <button id="time-btn" class="pill" aria-pressed="false">Unfold time <kbd>T</kbd></button>
         <button id="tour-btn" class="pill" aria-pressed="false">Drift <kbd>D</kbd></button>
         <button id="sound-btn" class="pill" aria-pressed="false" aria-label="Sound">
@@ -171,16 +200,18 @@
         <h2></h2>
         <div class="meta"></div>
         <div class="credit"></div>
+        <div class="touch-cue">Tap again to step closer</div>
     </section>
 
     <section id="echoes" class="hud" aria-label="Echoes across time">
+        <div id="echo-tip" aria-live="polite"></div>
         <div class="label">Echoes across time</div>
         <div id="echo-list"></div>
     </section>
 
-    <div id="hint" class="hud">Hover a mark to see its echoes &nbsp;·&nbsp; click to travel to the furthest one &nbsp;·&nbsp; scroll to zoom, drag to move</div>
+    <div id="hint" class="hud">Hover a mark to see its echoes &nbsp;·&nbsp; click any mark or label to explore &nbsp;·&nbsp; scrub the timeline below</div>
 
-    <div id="ruler" class="hud" aria-hidden="true"></div>
+    <div id="ruler" class="hud" aria-label="Time ruler, 70,000 BCE to 2020"><div id="ruler-tip"></div></div>
 
     <div id="travel" aria-live="polite">
         <div id="travel-year"></div>

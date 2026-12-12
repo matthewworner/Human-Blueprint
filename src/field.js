@@ -56,6 +56,9 @@ export class Field {
         this.mode = 'similar';
         this.hovered = null;
         this.focused = null;
+        this.highlightedEcho = null;
+        this.eraScrub = null;
+        this.dwellBreath = false;
         this.travel = null;
         this.clock = new THREE.Clock();
         this.byId = new Map();
@@ -357,7 +360,7 @@ export class Field {
             this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
             const hit = this.pick();
             // Touch has no hover: first tap previews echoes, second tap on the same work travels.
-            if (wasTouch && hit && this.hovered !== hit) { this.setHover(hit); return; }
+            if (wasTouch && hit && this.hovered !== hit) { this.setHover(hit, true); return; }
             this.on.select?.(hit);
         });
         el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { this.pointer.set(9, 9); this.pointerDirty = true; } });
@@ -370,19 +373,35 @@ export class Field {
         return hit ? hit.object.userData.work : null;
     }
 
-    setHover(w) {
+    setHover(w, fromTouch = false) {
         if (w === this.hovered) return;
         this.hovered = w;
+        this.touchPreview = !!(w && fromTouch);
         this.container.classList.toggle('pointing', !!w);
         if (w) this.loadFull(w);
         this.drawThreads(w || this.focused);
-        this.on.hover?.(w);
+        this.on.hover?.(w, fromTouch);
+    }
+
+    /** Emphasise one echo thread when the user hovers its thumbnail in the strip. */
+    highlightEcho(w) {
+        this.highlightedEcho = w || null;
+        for (const line of this.threads.children) {
+            const { to, baseOpacity } = line.userData;
+            line.material.opacity = !w ? baseOpacity : to === w ? Math.min(1, baseOpacity * 1.35) : baseOpacity * 0.22;
+        }
+    }
+
+    /** Temporarily illuminate marks around a normalised position on the time ruler (0..1, or null to clear). */
+    setEraScrub(t01) {
+        this.eraScrub = t01;
     }
 
     /** Glowing threads from a work to each of its echoes; they grow outward, then keep flowing. */
     drawThreads(from) {
         for (const child of [...this.threads.children]) { child.geometry.dispose(); child.material.dispose(); this.threads.remove(child); }
         this.threadSource = from;
+        this.highlightedEcho = null;
         this.threadBorn = this.clock.elapsedTime;
         if (!from) return;
         const res = new THREE.Vector2(this.width, this.height);
@@ -402,7 +421,7 @@ export class Field {
                 });
                 const line = new Line2(geo, mat);
                 line.computeLineDistances();
-                line.userData = { delay: k * 0.07, total: pts.length - 1, dashed };
+                line.userData = { delay: k * 0.07, total: pts.length - 1, dashed, to, baseOpacity: opacity };
                 geo.instanceCount = 0;
                 this.threads.add(line);
             }
@@ -419,8 +438,9 @@ export class Field {
 
     focusDistance(w) {
         const fov = THREE.MathUtils.degToRad(this.camera.fov);
-        const h = Math.max(w.h, w.w / this.camera.aspect * 1.4) * (this.mode === 'time' ? TIME_SCALE : 1);
-        return h / 0.5 / 2 / Math.tan(fov / 2);
+        const portrait = this.camera.aspect < 0.85;
+        const h = Math.max(w.h, w.w / this.camera.aspect * (portrait ? 1.15 : 1.4)) * (this.mode === 'time' ? TIME_SCALE : 1);
+        return h / (portrait ? 0.56 : 0.5) / 2 / Math.tan(fov / 2);
     }
 
     /** Fly to a work. With reduced motion, a short cross-cut instead of the arc. */
@@ -525,6 +545,11 @@ export class Field {
                 tr.onDone?.();
             }
         } else {
+            // Subtle slow push-in while dwelling on a focused mark in ambient/screensaver mode.
+            if (this.dwellBreath && this.focused) {
+                const minZ = this.focused.home.z + this.focusDistance(this.focused) * 0.93;
+                if (this.camera.position.z > minZ) this.camera.position.z -= dt * this.focusDistance(this.focused) * 0.008;
+            }
             this.controls.update();
         }
 
@@ -536,13 +561,16 @@ export class Field {
         // Every work eases toward its state: position, lift, scale, dim, glow.
         const lit = this.hovered || this.focused;
         const echoSet = new Set(lit ? lit.echoes : []);
+        const scrubbing = this.eraScrub != null && !lit;
         const timeMode = this.mode === 'time';
         for (const w of this.works) {
             const released = t >= w.releaseAt;
             const isHover = w === this.hovered;
             const isFocus = w === this.focused;
-            const lift = isHover ? (this.focused ? 0.6 : 2.4) : 0;
-            const targetScale = (timeMode ? TIME_SCALE : 1) * (isHover ? (this.focused ? 1.15 : timeMode ? 2.2 : 1.75) : 1);
+            const isHiEcho = w === this.highlightedEcho;
+            const inScrub = scrubbing && Math.abs(this.timeT(w.data.year) - this.eraScrub) < 0.045;
+            const lift = isHover ? (this.focused ? 0.6 : 2.4) : isHiEcho ? 0.8 : inScrub ? 1.1 : 0;
+            const targetScale = (timeMode ? TIME_SCALE : 1) * (isHover ? (this.focused ? 1.15 : timeMode ? 2.2 : 1.75) : isHiEcho ? 1.15 : inScrub ? 1.18 : 1);
             if (released) {
                 w.cur.x = damp(w.cur.x, w.home.x, 3.2, dt);
                 w.cur.y = damp(w.cur.y, w.home.y, 3.2, dt);
@@ -550,9 +578,9 @@ export class Field {
                 w.reveal = damp(w.reveal, 1, 1.6, dt);
             }
             w.scale = damp(w.scale, targetScale, 7, dt);
-            const targetDim = lit && !isHover && !isFocus && !echoSet.has(w) ? 1 : 0;
+            const targetDim = scrubbing ? (inScrub ? 0 : 1) : (lit && !isHover && !isFocus && !echoSet.has(w) ? 1 : 0);
             w.dim = damp(w.dim, targetDim, 6, dt);
-            w.glow = damp(w.glow, isHover || isFocus ? 1 : echoSet.has(w) ? 0.55 : 0, 8, dt);
+            w.glow = damp(w.glow, isHover || isFocus || isHiEcho ? 1 : inScrub ? 0.7 : echoSet.has(w) ? 0.55 : 0, 8, dt);
             w.mesh.position.set(w.cur.x, w.cur.y, w.cur.z + Math.sin(t * 0.5 + w.phase) * 0.12);
             w.mesh.scale.set(w.w * w.scale, w.h * w.scale, 1);
             w.mesh.renderOrder = isHover ? 2 : isFocus ? 1 : 0;

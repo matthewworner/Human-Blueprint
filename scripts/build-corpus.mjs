@@ -68,7 +68,7 @@ const WELLCOME_QUERIES = [
 // pictograms, neon, street murals, space plaques). Licences (PD, CC0, CC-BY, CC-BY-SA) are verified live per file.
 const GLOBAL_ANCHORS = [
     // --- Hands ---
-    { motif: 'hand', file: 'File:Hand print paintings in Pettakere Cave, Maros.jpg', title: 'Leang Pettakere hand stencils', date: 'c. 38,000 BCE', year: -38000, culture: 'Maros-Pangkep, Sulawesi, Indonesia', medium: 'Red ochre stencil on cave wall' },
+    { motif: 'hand', file: 'File:Hands in Pettakere Cave detail 3.jpg', title: 'Leang Pettakere hand stencils', date: 'c. 38,000 BCE', year: -38000, culture: 'Maros-Pangkep, Sulawesi, Indonesia', medium: 'Red ochre stencil on cave wall' },
     { motif: 'hand', file: 'File:Pioneer10-plaque.jpg', title: 'Pioneer 10 plaque', date: '1972', year: 1972, culture: 'International / Interstellar (NASA)', medium: 'Engraved gold-anodized aluminum' },
     { motif: 'hand', file: 'File:Henna Hand - മൈലാഞ്ചി കൈ.jpg', title: 'Mehndi (henna) hand', date: '2014', year: 2014, culture: 'Kerala, India', medium: 'Henna paste on skin' },
     { motif: 'hand', file: 'File:White handprint on a concrete wall.jpg', title: 'Handprint on concrete wall', date: '2019', year: 2019, culture: 'Contemporary street mark', medium: 'White paint on concrete' },
@@ -350,7 +350,12 @@ const commonsThumb = (ii, w) => {
     return ii.width > w ? `${url.replace('/wikipedia/commons/', '/wikipedia/commons/thumb/')}/${w}px-${name}` : url;
 };
 const stripTags = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-const cleanCommonsAuthor = (raw) => stripTags(raw).replace(/^photographer\s+/i, '').replace(/User:/g, '').replace(/^(.+?)\s+\1$/, '$1').replace(/^unknown( author)?$/i, 'unknown') || 'unknown';
+const cleanCommonsAuthor = (raw) => {
+    let a = stripTags(raw).replace(/^photographer\s+/i, '').replace(/User:/g, '').replace(/^(.+?)\s+\1$/, '$1')
+        .replace(/^this photo was taken by\s+(.+?)\s+\..*$/i, '$1'); // some uploaders paste a notice, with contact details, into the author field
+    if (/^(unknown( author)?|author|anonymous)$|date QS:|more than \d+ years old|@/i.test(a)) return /^anonymous$/i.test(a) ? a : 'unknown';
+    return a.length > 70 ? a.split(/\s+\.\s+/)[0] : a || 'unknown'; // a credit is a name: keep the first sentence of a long one
+};
 
 /** Fetches verified global anchors from Wikimedia Commons in batched title requests (PD, CC0, CC-BY, CC-BY-SA). */
 async function commonsGlobalAnchors() {
@@ -422,19 +427,24 @@ async function wellcomeAll() {
                 if (!year) continue;
                 const place = prod.flatMap((p) => (p.places || []).map((pl) => pl.label)).find(Boolean) || '';
                 const key = `wlc_${r.id}`;
-                const cleanTitle = (r.title || '').replace(/\s+/g, ' ').trim();
+                const cleanRaw = (r.title || '').replace(/\s+/g, ' ').trim();
+                // Wellcome catalogue titles often append ". Colour mezzotint by ..., 1745." — split into title + real medium.
+                const splitRe = /\.\s+((?:(?:Colou?r(?:ed)?|Charcoal|Line|Copper|Stipple|Tinted|Hand-colou?red)\s+|Chromo|Photo)?(?:engraving|etching|woodcut|lithograph|mezzotint|aquatint|watercolou?r|gouache|oil\s+painting|pen\s+and|ink\s+and|pencil|chalk|drawing|painting|photograph|poster|print|process\s+print|halftone)\b.*)$/i;
+                const mSplit = cleanRaw.match(splitRe);
+                const shortTitle = (mSplit ? cleanRaw.slice(0, mSplit.index) : cleanRaw).replace(/\.$/, '').trim();
+                const parsedMedium = mSplit ? mSplit[1].split(/\s+by\s+|\s+after\s+|,\s*(?:c\.?\s*|ca\.?\s*)?\d{4}/i)[0].replace(/\.$/, '').trim() : 'Archival visual work';
                 const fullUrl = r.thumbnail.url.replace(/\/full\/[^/]+\//, '/full/1024,/');
                 const licLabel = lic === 'pdm' ? 'Public Domain' : lic.toUpperCase();
                 const prev = byKey.get(key) ?? byKey.set(key, {
                     key,
                     source: 'Wellcome Collection',
-                    title: cleanTitle.length > 96 ? `${cleanTitle.slice(0, 93)}…` : cleanTitle,
+                    title: shortTitle.length > 88 ? `${shortTitle.slice(0, 85)}…` : shortTitle,
                     artist: (r.contributors || []).map((c) => c.agent?.label).filter(Boolean).slice(0, 2).join('; '),
                     date: dateLabel.replace(/[\[\]]/g, '').replace(/\?$/, '').trim() || String(year),
                     yearStart: year,
                     yearEnd: year,
                     culture: place.replace(/[\[\]]/g, '').replace(/[,.:]+$/, '').trim() || '',
-                    medium: 'Archival visual work',
+                    medium: parsedMedium || 'Archival visual work',
                     thumbUrl: r.thumbnail.url.replace(/\/full\/[^/]+\//, '/full/400,/'),
                     fullUrl,
                     objectUrl: `https://wellcomecollection.org/works/${r.id}`,
@@ -518,7 +528,7 @@ async function commonsSites() {
                 fullUrl: commonsThumb(ii, 1280),
                 objectUrl: ii.descriptionurl,
                 // Commons author fields often repeat the name (link text + plain text) or carry wiki prefixes.
-                credit: `Photo: ${stripTags(ext.Artist?.value).replace(/^photographer\s+/i, '').replace(/User:/g, '').replace(/^(.+?)\s+\1$/, '$1').replace(/^unknown( author)?$/i, 'unknown') || 'unknown'}, Wikimedia Commons (${short || lic})`,
+                credit: `Photo: ${cleanCommonsAuthor(ext.Artist?.value)}, Wikimedia Commons (${short || lic})`,
                 site: site.title,
                 siteMax: site.max,
                 ...(site.pinnedMotif ? { pinnedMotif: site.pinnedMotif } : {}),
