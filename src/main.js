@@ -24,7 +24,7 @@ async function loadCorpus() {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), CORPUS_TIMEOUT_MS);
     try {
-        const res = await fetch('/corpus.json', { signal: ctrl.signal });
+        const res = await fetch('corpus.json', { signal: ctrl.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return await res.json();
     } finally {
@@ -247,7 +247,7 @@ class App {
             b.dataset.id = e.data.id;
             b.setAttribute('aria-label', `Travel to ${e.data.title}, ${e.data.date}`);
             const img = document.createElement('img');
-            img.src = `/art/thumb/${e.data.id}.webp`;
+            img.src = `art/thumb/${e.data.id}.webp`;
             img.alt = '';
             const s = document.createElement('span');
             s.textContent = formatYear(e.data.year);

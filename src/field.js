@@ -260,7 +260,7 @@ export class Field {
         await Promise.all(this.works.map((w) => new Promise((resolve) => {
             const finish = () => { onProgress?.(++done / this.works.length); resolve(); };
             const timer = setTimeout(finish, TEXTURE_TIMEOUT_MS);
-            loader.load(`/art/thumb/${w.data.id}.webp`, (tex) => {
+            loader.load(`art/thumb/${w.data.id}.webp`, (tex) => {
                 tex.colorSpace = THREE.SRGBColorSpace;
                 tex.anisotropy = maxAniso;
                 w.mesh.material.uniforms.map.value = tex;
@@ -277,7 +277,7 @@ export class Field {
     loadFull(w) {
         if (w.full || w.fullLoading) return;
         w.fullLoading = true;
-        new THREE.TextureLoader().load(`/art/${w.data.id}.webp`, (tex) => {
+        new THREE.TextureLoader().load(`art/${w.data.id}.webp`, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
             w.full = tex;

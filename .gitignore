@@ -42,3 +42,4 @@ xcuserdata/
 # Screensaver: generated project and the copied web build (scripts/build-saver.sh)
 screensaver/web/
 screensaver/*.xcodeproj/
+tiktok/out/
