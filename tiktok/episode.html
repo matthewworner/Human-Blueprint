@@ -69,23 +69,24 @@ let corpus, works, count, stops, motif, ep, next, uMin, uMax, imgs = [], blurs =
 const timeT = (y) => (uMax - Math.log10(2050 - y)) / (uMax - uMin);
 const yearAt = (t) => 2050 - Math.pow(10, uMax - t * (uMax - uMin));
 
-// Six stops: the oldest, the newest, and the four nearest even steps between them on the log-time
-// axis (the same spacing the screensaver's drift chapters use).
-function pickStops(list) {
-  const T = (w) => timeT(w.year), out = [list[0]], last = list.at(-1);
-  for (let k = 1; k < 5; k++) {
-    const target = T(list[0]) + (T(last) - T(list[0])) * k / 5;
-    const pool = list.filter((w) => T(w) > T(out.at(-1)) + 0.01 && T(w) < T(last) - 0.01 && !out.includes(w));
-    if (pool.length) out.push(pool.sort((a, b) => Math.abs(T(a) - target) - Math.abs(T(b) - target))[0]);
-  }
-  return [...out, last];
-}
-
-// Hand-picked stops where the automatic pick lands on nudity (Willendorf, nude figurines, nursing
-// Madonnas), which TikTok and Instagram restrict. Every stop here is clothed or abstract.
+// Six stops per episode, oldest first, picked by hand and checked against each work's own record. The captions in
+// POSTS.md name these works, so change both together. Every stop is clothed or abstract: TikTok and Instagram
+// restrict nudity, so no Willendorf, nude figurines or nursing Madonnas.
 const PICKS = {
+  hand: ['wmc_73846533', 'wmc_50927328', 'cma_163450', 'aic_114932', 'aic_66459', 'wmc_154784871'],
+  spiral: ['wmc_24922347', 'met_44422', 'cma_154222', 'cma_151830', 'wmc_593751', 'wmc_79766085'],
+  eye: ['met_324154', 'aic_140839', 'wmc_17141950', 'wlc_pynbjeuh', 'cma_136837', 'wmc_114708507'],
+  face: ['met_547227', 'aic_212967', 'aic_16151', 'wlc_pgft7q36', 'wmc_203547874', 'wmc_183232100'],
   figure: ['wmc_18975597', 'met_324852', 'wmc_42787842', 'aic_136981', 'cma_146995', 'wmc_365130'],
   mother: ['cma_142473', 'aic_93427', 'cma_109245', 'cma_149014', 'wmc_52734', 'wmc_124492455'],
+  horse: ['wmc_16624436', 'wmc_1907853', 'met_254668', 'aic_64461', 'wmc_88447', 'wmc_178157742'],
+  bird: ['met_547359', 'cma_123781', 'aic_3952', 'met_10024', 'wmc_540433', 'wmc_163608831'],
+  serpent: ['met_322272', 'wmc_61922933', 'met_207000', 'met_506816', 'cma_132090', 'wmc_109684735'],
+  fish: ['met_546769', 'cma_132029', 'cma_149077', 'aic_26442', 'aic_189152', 'wmc_182607839'],
+  tree: ['wmc_146020506', 'cma_133447', 'aic_149025', 'wlc_f4sw9z23', 'wlc_kbgncnpn', 'wmc_114077446'],
+  wave: ['wmc_90761558', 'cma_540492', 'wmc_5576388', 'cma_153753', 'cma_162089', 'wmc_105027714'],
+  writing: ['wmc_110908714', 'wmc_93863034', 'wmc_137920363', 'wmc_99988459', 'wmc_14895418', 'wmc_98602298'],
+  sun: ['wmc_23143773', 'aic_180921', 'wmc_96155197', 'cma_122167', 'wlc_xy5p3zsc', 'wmc_151601638'],
 };
 
 const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
@@ -98,7 +99,7 @@ async function init() {
   motif = corpus.motifs[mi]; ep = mi + 1; next = corpus.motifs[(mi + 1) % corpus.motifs.length];
   works = corpus.works.filter((w) => w.motif === id).sort((a, b) => a.year - b.year);
   const ids = q.get('ids')?.split(',') || PICKS[id];
-  stops = ids ? ids.map((x) => corpus.works.find((w) => w.id === x)) : pickStops(works);
+  stops = ids.map((x) => corpus.works.find((w) => w.id === x));
   count = works.length; // the ruler spans the stops, so a hand-pick doesn't show the dropped ends
   works = works.filter((w) => w.year >= stops[0].year && w.year <= stops.at(-1).year);
   HOOK = HOOKS[id].replace('{Y}', sig2(2026 - stops[0].year));

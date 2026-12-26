@@ -21,7 +21,7 @@ What `build/site/` holds:
 - `media/episodes.json`: each episode's mark, hook and six stops, from `tiktok/out/*.json`.
 - `media/og.png`: the social card (`Docs/screenshots/social-card.png`).
 
-Every number on the page (327, 14, 75,000, 5 archives, 3,682 candidates, 182 removed, 1,903 echoes, a
+Every number on the page (327, 14, 75,000, 5 archives, 3,651 candidates, 208 removed, 1,922 echoes, a
 median of 1,300 years) comes from `public/corpus.json`, STATUS.md or `scripts/corpus-exclude.txt`.
 Re-check them if the corpus is rebuilt. The worner.me portfolio links here from
 `/work/human-blueprint/` ("Product page", in `Career/Website/src/data/site.ts`).

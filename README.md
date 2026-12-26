@@ -1,6 +1,6 @@
 # The Human Blueprint
 
-**Hands, spirals, eyes, serpents, suns, writing: people have made the same marks for 75,000 years.** 327 open-access marks, artifacts and images — from Blombos Cave engraved ochre (c. 73,000 BCE) and Sulawesi hand stencils (c. 38,000 BCE) to living folk traditions, scientific diagrams, street murals and neon signs (2023) — sit on a map of 14 universal marks. Each one is threaded to its echoes in other eras. It runs in a browser, and as a free screensaver for Mac.
+**Hands, spirals, eyes, serpents, suns, writing: people have made the same marks for 75,000 years.** 327 open-access marks, artifacts and images — from Blombos Cave engraved ochre (c. 73,000 BCE) and Sulawesi hand stencils (c. 38,000 BCE) to living folk traditions, scientific diagrams, street murals and neon signs — sit on a map of 14 universal marks. Each one is threaded to its echoes in other eras. It runs in a browser, and as a free screensaver for Mac.
 
 ![The map: 327 marks gathered into 14 islands, with a time ruler along the bottom](Docs/screenshots/overview.jpg)
 
@@ -42,7 +42,7 @@ never goes online.
 | | |
 |:---:|:---:|
 | ![A mark in focus, threads running to its echoes](Docs/screenshots/echoes.jpg) | ![The map unfolded into 14 lanes on a time axis](Docs/screenshots/timeline.jpg) |
-| Step close to a mark and its echoes in other eras light up | Press T and the map unfolds into a timeline, 73,000 BCE to 2023 |
+| Step close to a mark and its echoes in other eras light up | Press T and the map unfolds into a timeline, 73,000 BCE to today |
 
 - **14 marks people keep making:** hands, spirals, eyes, faces, figures, mother and child,
   horses, birds, serpents, fish, trees, waves, writing, and suns & circles. Up to 24 marks each.
@@ -53,7 +53,7 @@ never goes online.
   (Algeria), San rock art (South Africa), Nazca geoglyphs (Peru), Māori carvings (Aotearoa New
   Zealand), Marshall Islands wave stick charts, Assyrian reliefs, Shang oracle bones, Inca quipu,
   Ghanaian Adinkra cloth, Tamil Nadu Kolam, Darwin's 1837 tree sketch, Voyager & Pioneer plaques,
-  ISO safety pictograms, Braille street signs, neon calligraphy and contemporary murals up to 2023.
+  ISO safety pictograms, Braille street signs, neon calligraphy and contemporary murals.
 - **Every pick checked by eye:** items the model got wrong (a bull filed under horses, a panel with
   no writing on it) were reviewed on contact sheets and removed. Each removal and its reason is in
   [`scripts/corpus-exclude.txt`](scripts/corpus-exclude.txt).

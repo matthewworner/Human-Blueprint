@@ -11,10 +11,9 @@ the screensaver.
 | 12.6–14.6 s | **Recap:** the six stops in a grid, "Same mark. Different worlds." |
 | 14.6–17.25 s | **End card:** The Human Blueprint · Free Mac screensaver · link in bio · next episode |
 
-The six stops are the mark's oldest and newest works plus the four nearest even steps between them on
-the log-time axis, the same spacing as the screensaver's drift chapters. Figures and Mother & child use
-hand-picked stops instead (`PICKS` in `episode.html`), because the automatic pick lands on nude works,
-which TikTok and Instagram restrict.
+The six stops are picked by hand for every episode (`PICKS` in `episode.html`), clothed or abstract
+because TikTok and Instagram restrict nudity. The captions in `POSTS.md` name the works, so change both
+together. Rebuilding the corpus can't change which works an episode shows, but it can change their dates.
 
 ## Make them
 

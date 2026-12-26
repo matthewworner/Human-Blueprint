@@ -4,6 +4,15 @@ All notable changes to The Human Blueprint will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Fixed (data review, 2026-12-26)
+- **Works that weren't their mark:** a lion coin, a bull, camels, the Chauvet *lion* panel and a street mural with no horse in it were filed under Horses; a postcard of stalactites was captioned "Pech Merle cave painting"; a herb was under Trees, plain cups under Spirals, Eyes and Suns. Replaced, among others, with Chauvet's horses (museum replica), Pech Merle's hand stencil, the Met's eye idols (c. 3700–3500 BCE) and the Kelpies. Still 327 works.
+- **Dates:** two Cypriot gold spirals the Met doesn't date were shown as 3900 BCE, the start of a catch-all range; undated works are no longer used. Hand-entered murals, signs and floor drawings had guessed years; they now say when they were photographed. The Adinkra cloth was collected in 1817 (not c. 1900), the Rebbelib chart is 1920s (not c. 1890), the Harappa seal c. 2200 BCE, the Isis statuette c. 1070–343 BCE. "c. 1886" now shows as 1886, not the museum's padded 1881.
+- **Places:** Cleveland's records were cut at the first comma, so works by Baule, Dogon, Mano, Bwa, Baga and Yombe makers all said only "Africa".
+- **Echoes** never join two different marks. One stray thread had sent every Waves chapter into Fish.
+- `npm test` now checks the corpus: every work dated and placed on its own mark's echoes, every image present.
+
 ## [1.0.0] — Deep time and the Mac screensaver, 2026-12-06
 
 ### Added

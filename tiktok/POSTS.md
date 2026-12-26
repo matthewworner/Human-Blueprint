@@ -39,7 +39,7 @@ On screen: **40,000 years old. We never stopped.**
 ```
 Someone in Sulawesi pressed their hand to a cave wall 40,000 years ago and blew pigment around it.
 
-In 2019, someone pressed theirs into wet concrete.
+The last hand here is white paint on a wall in Denmark, photographed in 2024.
 
 Same urge. 40,000 years apart. 🖐️
 
@@ -51,10 +51,12 @@ See all 327 marks and get the free Mac screensaver: worner.me/blueprint
 ## 02 · Spirals
 
 `blueprint-ep02-spiral.mp4` · cover `blueprint-ep02-spiral-cover.jpg`
-On screen: **A 5,900-year-old spiral. You've drawn it too.**
+On screen: **A 5,100-year-old spiral. You've drawn it too.**
 
 ```
-Gold spirals from Cyprus, 5,900 years old. An Egyptian snake bracelet. Robert Smithson's Spiral Jetty. A kolam drawn on a doorstep in South India.
+Someone carved these into a stone at Newgrange, Ireland, 5,100 years ago.
+
+Then a painted jar in China. A Bronze Age armband. An Ancestral Pueblo water jar. Robert Smithson's Spiral Jetty.
 
 Nobody handed them a template. 🌀
 
@@ -62,18 +64,18 @@ Be honest: you doodled these in the margins at school.
 
 See all 327 marks and get the free Mac screensaver: worner.me/blueprint
 
-#thehumanblueprint #arthistory #spiral #kolam #spiraljetty
+#thehumanblueprint #arthistory #spiral #newgrange #spiraljetty
 ```
 
 ## 03 · Eyes
 
 `blueprint-ep03-eye.mp4` · cover `blueprint-ep03-eye-cover.jpg`
-On screen: **For 3,600 years, art has been watching you back.**
+On screen: **For 5,700 years, art has been watching you back.**
 
 ```
-An Egyptian eye amulet. The Eye of Horus. The eyes painted on a stupa in Kathmandu. The blue nazar on your nan's keyring.
+A little stone idol from Syria that is almost all eyes. The Eye of Horus. The eyes painted on a stupa in Kathmandu. The blue nazar on your nan's keyring.
 
-3,600 years of eyes that look back. 🧿
+5,700 years of eyes that look back. 🧿
 
 Have you got one?
 
@@ -90,7 +92,7 @@ On screen: **Same face. 5,300 years apart.**
 ```
 Two eyes, a nose, a mouth.
 
-5,300 years later we still can't stop making it. An ivory face from Egypt, a Teotihuacan mask, a Renaissance gentleman, a death mask, a Māori carving, and a face painted on a concrete block in 2021.
+5,300 years later we still can't stop making it. An ivory face from Egypt, a Teotihuacan mask, a Renaissance gentleman, a death mask, a carved kōruru from New Zealand, and a face painted on a concrete block in Bangladesh.
 
 Which one is staring at you? 👀
 
@@ -120,7 +122,7 @@ See all 327 marks and get the free Mac screensaver: worner.me/blueprint
 On screen: **One pose. 800 years. Every mother knows it.**
 
 ```
-A 13th-century Italian icon. A Renoir. Dorothea Lange's Migrant Mother. Lea Vivot's bronze in Canada, 1986.
+A 13th-century Italian icon. A Renoir. Dorothea Lange's Migrant Mother. Lea Vivot's bronze in Canada.
 
 Eight centuries, and the arms are always in the same place. ❤️
 
@@ -137,15 +139,15 @@ See all 327 marks and get the free Mac screensaver: worner.me/blueprint
 On screen: **37,000 years of horses, in 17 seconds.**
 
 ```
-Someone painted these horses on the wall of Chauvet Cave 37,000 years ago, by firelight.
+Someone drew these horses on the wall of Chauvet Cave up to 37,000 years ago, by firelight. (This is the museum replica.)
 
-We're still painting them. The last one is on the side of a building in Norwich. 🐎
+We never stopped. The last one is steel, 30 metres tall, and stands beside a canal in Scotland. 🐎
 
 What's the oldest thing you've ever seen in person?
 
 See all 327 marks and get the free Mac screensaver: worner.me/blueprint
 
-#thehumanblueprint #arthistory #caveart #chauvet #horses
+#thehumanblueprint #arthistory #caveart #chauvet #kelpies
 ```
 
 ## 08 · Birds
@@ -201,7 +203,7 @@ See all 327 marks and get the free Mac screensaver: worner.me/blueprint
 On screen: **Palace wall to street wall: 2,900 years of trees.**
 
 ```
-An Assyrian palace wall, 865 BCE. A housing estate in Warsaw, 2020.
+An Assyrian palace wall, 865 BCE. A housing estate in Warsaw today.
 
 In between: the Persian Book of Kings, a Victorian tree of sins, and a tree from a patient's dream. 🌳
 
@@ -250,7 +252,7 @@ On screen: **Look up. We've drawn this for 3,600 years.**
 ```
 The Nebra Sky Disc is 3,600 years old and often called the oldest surviving picture of the night sky.
 
-From there: the Aztec Sun Stone, a Tibetan mandala, a Mexico City Metro sign, and a rangoli on a doorstep. ☀️
+From there: the Aztec Sun Stone, a silver pocket sundial, a Tibetan mandala, and a rangoli laid out for a wedding in Tamil Nadu. ☀️
 
 See all 327 marks and get the free Mac screensaver: worner.me/blueprint
 

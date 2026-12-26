@@ -138,6 +138,7 @@
   .sources li a { text-decoration: none; }
   .sources li a:hover { color: var(--gold); }
   .sources li span { font: 500 13px var(--mono); color: var(--gold); white-space: nowrap; }
+  .sources li span:first-child { white-space: normal; }
   .sources p { color: var(--muted); }
   @media (max-width: 860px) { .sources .wrap { grid-template-columns: 1fr; } }
 
@@ -170,7 +171,7 @@
       <div class="screen" id="screen" aria-label="The Human Blueprint, four views">
         <img class="on" src="media/screens/overview.jpg" alt="The map: 327 marks gathered into 14 islands, with a time ruler along the bottom">
         <img src="media/screens/echoes.jpg" alt="A mark in focus, gold threads running to its echoes in other eras" loading="lazy">
-        <img src="media/screens/timeline.jpg" alt="The map unfolded into 14 lanes on a time axis, 73,000 BCE to 2023" loading="lazy">
+        <img src="media/screens/timeline.jpg" alt="The map unfolded into 14 lanes on a time axis, 73,000 BCE to today" loading="lazy">
         <img src="media/screens/screensaver.jpg" alt="The screensaver mid-chapter on the Lascaux horse, with its echoes in other eras and the time ruler" loading="lazy">
       </div>
       <div class="screen-cap"><span id="screen-cap"><b>The map.</b> 14 islands, one for each mark, with the oldest example at each heart.</span><span>Hover · click · leap · press T to unfold time</span></div>
@@ -180,7 +181,7 @@
   <div class="wrap numbers">
     <div><b>327</b><span>Open-access marks</span></div>
     <div><b>14</b><span>Shapes we keep making</span></div>
-    <div><b>75,000</b><span>Years, Blombos Cave to 2023</span></div>
+    <div><b>75,000</b><span>Years, Blombos Cave to today</span></div>
     <div><b>5</b><span>Open archives</span></div>
     <div><b>0</b><span>Network calls in the screensaver</span></div>
   </div>
@@ -233,10 +234,10 @@
         <p>Nothing here is generated. Every image is a real object or a real photograph from an open archive, credited in its caption.</p>
       </div>
       <div class="steps">
-        <div class="step"><div class="n">01 · GATHERED</div><h3>3,682 candidates</h3><p>From five open archives, including hand-picked photographs of sites from Blombos Cave to Cueva de las Manos. Only Public Domain, CC0, CC BY and CC BY-SA images. Nothing non-commercial or restricted.</p></div>
+        <div class="step"><div class="n">01 · GATHERED</div><h3>3,651 candidates</h3><p>From five open archives, including hand-picked photographs of sites from Blombos Cave to Cueva de las Manos. Only Public Domain, CC0, CC BY and CC BY-SA images. Nothing non-commercial or restricted.</p></div>
         <div class="step"><div class="n">02 · MATCHED</div><h3>An image model</h3><p>Every candidate was scored on this computer by CLIP, an image-matching model, against the 14 marks. Up to 24 were picked per mark, spread across 12 eras so no single century crowds the rest.</p></div>
-        <div class="step"><div class="n">03 · CHECKED BY EYE</div><h3>182 removed</h3><p>Every pick was reviewed on contact sheets. A bull filed under horses, a panel with no writing on it: each removal and its reason is in <code>corpus-exclude.txt</code>.</p></div>
-        <div class="step"><div class="n">04 · THREADED</div><h3>1,903 echoes</h3><p>Each mark is linked to the most alike examples of the same mark in other eras. The typical echo spans 1,300 years. The deepest, from Blombos Cave ochre to a Braille street sign, spans 75,000.</p></div>
+        <div class="step"><div class="n">03 · CHECKED BY EYE</div><h3>208 removed</h3><p>Every pick was reviewed on contact sheets. A bull filed under horses, a panel with no writing on it: each removal and its reason is in <code>corpus-exclude.txt</code>.</p></div>
+        <div class="step"><div class="n">04 · THREADED</div><h3>1,922 echoes</h3><p>Each mark is linked to the most alike examples of the same mark in other eras. The typical echo spans 1,300 years. The deepest, from Blombos Cave ochre to a Braille street sign, spans 75,000.</p></div>
       </div>
     </div>
   </section>
@@ -251,10 +252,10 @@
       </div>
       <ul>
         <li><a href="https://www.clevelandart.org/open-access">Cleveland Museum of Art</a><span>88 · CC0</span></li>
-        <li><a href="https://commons.wikimedia.org/">Wikimedia Commons</a><span>74 · PD, CC0, CC BY(-SA)</span></li>
-        <li><a href="https://www.artic.edu/open-access">Art Institute of Chicago</a><span>73 · CC0</span></li>
-        <li><a href="https://metmuseum.github.io/">The Metropolitan Museum of Art</a><span>54 · CC0</span></li>
-        <li><a href="https://wellcomecollection.org/">Wellcome Collection</a><span>38 · Public Domain</span></li>
+        <li><a href="https://commons.wikimedia.org/">Wikimedia Commons</a><span>72 · PD, CC0, CC BY(-SA)</span></li>
+        <li><a href="https://www.artic.edu/open-access">Art Institute of Chicago</a><span>75 · CC0</span></li>
+        <li><a href="https://metmuseum.github.io/">The Metropolitan Museum of Art</a><span>56 · CC0</span></li>
+        <li><a href="https://wellcomecollection.org/">Wellcome Collection</a><span>36 · Public Domain</span></li>
         <li><span style="color:var(--muted);font-family:var(--sans)">Instrument Serif, The Instrument Serif Project Authors</span><span>SIL OFL</span></li>
       </ul>
     </div>
@@ -287,7 +288,7 @@ fetch('media/episodes.json').then((r) => r.json()).then((eps) => {
 // Hero: crossfade the four views every 5 seconds (not under reduced motion).
 const CAPS = ['<b>The map.</b> 14 islands, one for each mark, with the oldest example at each heart.',
   '<b>Echoes.</b> Step close to a mark and its matches in other eras light up.',
-  '<b>Time.</b> Press T and the map unfolds into lanes, 73,000 BCE to 2023.',
+  '<b>Time.</b> Press T and the map unfolds into lanes, 73,000 BCE to today.',
   '<b>Screensaver.</b> It drifts one mark at a time, forward through time.'];
 const shots = [...document.querySelectorAll('#screen img')], cap = document.getElementById('screen-cap');
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

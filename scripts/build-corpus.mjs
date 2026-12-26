@@ -66,27 +66,28 @@ const WELLCOME_QUERIES = [
 // Curated global anchors on Wikimedia Commons: spans 73,000 BCE to the 2020s across every inhabited
 // continent and beyond fine-art museums (rock art, living folk traditions, scientific drawings, transit/ISO
 // pictograms, neon, street murals, space plaques). Licences (PD, CC0, CC-BY, CC-BY-SA) are verified live per file.
+// Dates come from each file's own page (checked 2026-12-26). Where nobody recorded when a mural, sign or floor
+// drawing was made, the date says "photographed": don't guess a year.
 const GLOBAL_ANCHORS = [
     // --- Hands ---
     { motif: 'hand', file: 'File:Hands in Pettakere Cave detail 3.jpg', title: 'Leang Pettakere hand stencils', date: 'c. 38,000 BCE', year: -38000, culture: 'Maros-Pangkep, Sulawesi, Indonesia', medium: 'Red ochre stencil on cave wall' },
     { motif: 'hand', file: 'File:Pioneer10-plaque.jpg', title: 'Pioneer 10 plaque', date: '1972', year: 1972, culture: 'International / Interstellar (NASA)', medium: 'Engraved gold-anodized aluminum' },
-    { motif: 'hand', file: 'File:Henna Hand - മൈലാഞ്ചി കൈ.jpg', title: 'Mehndi (henna) hand', date: '2014', year: 2014, culture: 'Kerala, India', medium: 'Henna paste on skin' },
-    { motif: 'hand', file: 'File:White handprint on a concrete wall.jpg', title: 'Handprint on concrete wall', date: '2019', year: 2019, culture: 'Contemporary street mark', medium: 'White paint on concrete' },
+    { motif: 'hand', file: 'File:Henna Hand - മൈലാഞ്ചി കൈ.jpg', title: 'Mehndi (henna) hand', date: 'photographed 2018', year: 2018, culture: 'Kerala, India', medium: 'Henna paste on skin' },
+    { motif: 'hand', file: 'File:White handprint on a concrete wall.jpg', title: 'Handprint on concrete wall', date: 'photographed 2024', year: 2024, culture: 'Denmark', medium: 'White paint on a concrete wall' },
     // --- Spirals ---
     { motif: 'spiral', file: 'File:Δίσκος της Φαιστού πλευρά Α 6380.JPG', title: 'Phaistos Disc', date: 'c. 1700 BCE', year: -1700, culture: 'Minoan, Crete, Greece', medium: 'Stamped fired clay' },
     { motif: 'spiral', file: 'File:Leonardo da Vinci - RCIN 912380, A deluge c.1517-18.jpg', title: 'A Deluge (vortex study)', artist: 'Leonardo da Vinci', date: 'c. 1517–18', year: 1517, culture: 'Italy', medium: 'Black chalk and ink on paper' },
-    { motif: 'spiral', file: 'File:Overmantel (AM 2006.30.1).jpg', title: 'Carved koru overmantel', artist: 'Tene Waitere', date: 'c. 1900', year: 1900, culture: 'Ngāti Tarāwhai, Aotearoa New Zealand', medium: 'Carved wood (whakairo)' },
+    { motif: 'spiral', file: 'File:Overmantel (AM 2006.30.1).jpg', title: 'Carved overmantel with spirals', artist: 'Attributed to Tene Waitere', date: 'after 1892', year: 1892, culture: 'Ngāti Tarāwhai, Aotearoa New Zealand', medium: 'Carved wood (whakairo)' },
     { motif: 'spiral', file: 'File:Haeckel Prosobranchia.jpg', title: 'Prosobranchia (Kunstformen der Natur)', artist: 'Ernst Haeckel', date: '1904', year: 1904, culture: 'Germany', medium: 'Lithographic plate' },
     { motif: 'spiral', file: 'File:Spiral Jetty Smithson Laramee.jpg', title: 'Spiral Jetty', artist: 'Robert Smithson', date: '1970', year: 1970, culture: 'Great Salt Lake, Utah', medium: 'Basalt rock, earth and salt crystals' },
-    { motif: 'spiral', file: 'File:Kolam Pongal 1stMain Uthandi Jan23 A7C 04891.jpg', title: 'Pongal Kolam threshold drawing', date: '2023', year: 2023, culture: 'Tamil Nadu, India', medium: 'Rice flour drawn by hand on earth' },
+    { motif: 'sun', file: 'File:Kolam Pongal 1stMain Uthandi Jan23 A7C 04891.jpg', title: 'Pongal kolam, for the sun festival', date: '2023', year: 2023, culture: 'Tamil Nadu, India', medium: 'Coloured powder drawn by hand on a street' },
     // --- Eyes ---
     { motif: 'eye', file: 'File:20110725 Budha eyes closeup Bodhnath Stupa Kathmandu Nepal.jpg', title: 'Eyes of Boudhanath Stupa', date: 'c. 14th century (repainted)', year: 1350, culture: 'Kathmandu, Nepal', medium: 'Mineral pigment on lime plaster' },
-    { motif: 'eye', file: 'File:Turecko Nazar amulet (01).jpg', title: 'Nazar (blue eye amulet)', date: '2018', year: 2018, culture: 'Turkey / Eastern Mediterranean', medium: 'Handmade cobalt glass' },
+    { motif: 'eye', file: 'File:Turecko Nazar amulet (01).jpg', title: 'Nazar (blue eye amulet)', date: 'photographed 2012', year: 2012, culture: 'Turkey', medium: 'Blue and white glass' },
     // --- Faces ---
     { motif: 'face', file: 'File:La Calavera Catrina J Guadalupe Posada.jpg', title: 'La Calavera Catrina', artist: 'José Guadalupe Posada', date: 'c. 1910', year: 1910, culture: 'Mexico', medium: 'Zinc etching broadside' },
-    { motif: 'face', file: 'File:Harold-Meriton-Taylor-1960s-Carved-Maori-Koruru-Mask-Plaque.png', title: 'Carved Māori koruru mask', date: 'c. 1960', year: 1960, culture: 'Aotearoa New Zealand', medium: 'Carved wood and pāua shell' },
-    { motif: 'face', file: 'File:Mural Face Your Fear sobre Av. México.jpg', title: 'Street mural, Avenida México', date: '2018', year: 2018, culture: 'Mexico', medium: 'Spray paint and acrylic on concrete' },
-    { motif: 'face', file: 'File:Street art of a woman\'s face on concrete block.jpg', title: 'Woman\'s face on concrete block', date: '2021', year: 2021, culture: 'Bangladesh', medium: 'Paint on concrete block' },
+    { motif: 'face', file: 'File:Harold-Meriton-Taylor-1960s-Carved-Maori-Koruru-Mask-Plaque.png', title: 'Kōruru (gable mask) wall plaque', artist: 'Harold Meriton Taylor', date: '1960s', year: 1960, culture: 'Aotearoa New Zealand', medium: 'Carved wood and pāua shell' },
+    { motif: 'face', file: 'File:Street art of a woman\'s face on concrete block.jpg', title: 'Woman\'s face on concrete block', date: 'photographed 2026', year: 2026, culture: 'Bangladesh', medium: 'Paint on concrete block' },
     // --- Figures ---
     { motif: 'figure', file: 'File:Running Horned Woman, 6,000–4,000 B.C.E., pigment on rock, Tassili n’Ajjer, Algeria.jpg', title: 'Running Horned Woman', date: 'c. 5000 BCE', year: -5000, culture: 'Tassili n\'Ajjer, Algeria', medium: 'Mineral pigment on sandstone' },
     { motif: 'figure', file: 'File:Rock painting, Bhimbetka, Raisen district, Madhya Pradesh, India.jpg', title: 'Bhimbetka rock shelter figures', date: 'c. 5000 BCE', year: -5000, culture: 'Madhya Pradesh, India', medium: 'Red and white ochre on rock' },
@@ -94,59 +95,59 @@ const GLOBAL_ANCHORS = [
     { motif: 'figure', file: 'File:Líneas de Nazca, Nazca, Perú, 2015-07-29, DD 46.JPG', title: 'Nazca geoglyph ("The Astronaut")', date: 'c. 200 BCE', year: -200, culture: 'Nazca, Peru', medium: 'Desert stone cleared to subsoil' },
     { motif: 'figure', file: 'File:Arecibo message.svg', title: 'Arecibo interstellar radio message', artist: 'Frank Drake & Carl Sagan', date: '1974', year: 1974, culture: 'Arecibo, Puerto Rico / International', medium: '1,679-bit binary radio transmission diagram' },
     // --- Mother & child ---
-    { motif: 'mother', file: 'File:Isis nursing Horus MET 17.190.1641 front.jpg', title: 'Isis nursing Horus', date: 'c. 600 BCE', year: -600, culture: 'Late Period Egypt', medium: 'Copper alloy sculpture' },
+    { motif: 'mother', file: 'File:Isis nursing Horus MET 17.190.1641 front.jpg', title: 'Isis nursing Horus', date: 'c. 1070–343 BCE', year: -1070, culture: 'Egypt', medium: 'Bronze or copper alloy' },
     { motif: 'mother', file: 'File:Lange-MigrantMother02.jpg', title: 'Migrant Mother', artist: 'Dorothea Lange', date: '1936', year: 1936, culture: 'California, United States', medium: 'Documentary silver gelatin negative' },
-    { motif: 'mother', file: 'File:Mother and Child (Vivot) on display in Westmount, Sep 01 2022.jpg', title: 'Mother and Child', artist: 'Lea Vivot', date: '1986', year: 1986, culture: 'Canada', medium: 'Cast bronze public sculpture' },
+    { motif: 'mother', file: 'File:Mother and Child (Vivot) on display in Westmount, Sep 01 2022.jpg', title: 'Mother and Child', artist: 'Lea Vivot', date: 'on display in 2022', year: 2022, culture: 'Westmount, Canada', medium: 'Cast bronze public sculpture' },
     // --- Horses ---
     { motif: 'horse', file: 'File:White horse from air.jpg', title: 'Uffington White Horse', date: 'c. 1000 BCE', year: -1000, culture: 'Oxfordshire, England', medium: 'Chalk-filled trenches cut into hillside' },
     { motif: 'horse', file: 'File:The Horse in Motion.jpg', title: 'The Horse in Motion', artist: 'Eadweard Muybridge', date: '1878', year: 1878, culture: 'England / United States', medium: 'Chronophotograph sequence' },
-    { motif: 'horse', file: 'File:Rampant Horse Street - The City of Stories (mural) - geograph.org.uk - 5823066.jpg', title: 'Rampant Horse Street mural', date: '2018', year: 2018, culture: 'Norwich, England', medium: 'Street mural paint on brick' },
+    { motif: 'horse', file: 'File:Chauvet´s cave horses.jpg', title: 'Chauvet Cave horses (replica)', date: 'c. 35,000–31,500 BCE', year: -35000, culture: 'Aurignacian, Ardèche, France', medium: 'Charcoal on cave wall' },
+    { motif: 'horse', file: 'File:The Kelpies - geograph.org.uk - 8165666.jpg', title: 'The Kelpies', artist: 'Andy Scott', date: '2013', year: 2013, culture: 'Falkirk, Scotland', medium: 'Stainless steel over a steel frame, 30 m high' },
     // --- Birds ---
     { motif: 'bird', file: 'File:Líneas de Nazca, Nazca, Perú, 2015-07-29, DD 52.JPG', title: 'Nazca Hummingbird geoglyph', date: 'c. 200 BCE', year: -200, culture: 'Nazca, Peru', medium: 'Desert stone cleared to subsoil' },
     { motif: 'bird', file: 'File:Haeckel Trochilidae.jpg', title: 'Trochilidae (Kunstformen der Natur)', artist: 'Ernst Haeckel', date: '1904', year: 1904, culture: 'Germany', medium: 'Lithographic plate' },
     { motif: 'bird', file: 'File:Cranes made by Origami paper.jpg', title: 'Orizuru (folded paper cranes)', date: '2007', year: 2007, culture: 'Japan', medium: 'Folded washi paper' },
-    { motif: 'bird', file: 'File:Mural art of bird in Oranjestad Aruba 01.jpg', title: 'Bird street mural, Oranjestad', date: '2020', year: 2020, culture: 'Aruba, Caribbean', medium: 'Paint on street wall' },
+    { motif: 'bird', file: 'File:Mural art of bird in Oranjestad Aruba 01.jpg', title: 'Bird street mural, Oranjestad', date: 'photographed 2023', year: 2023, culture: 'Aruba, Caribbean', medium: 'Paint on street wall' },
     // --- Serpents ---
-    { motif: 'serpent', file: 'File:Fresco of a snake (Pompeii).jpg', title: 'Lararium serpent fresco', date: 'c. 50 CE', year: 50, culture: 'Pompeii, Italy', medium: 'Fresco on lime plaster' },
+    { motif: 'serpent', file: 'File:Fresco of a snake (Pompeii).jpg', title: 'Snake fresco, Thermopolium della Fenice', date: 'c. 50 CE', year: 50, culture: 'Pompeii, Italy', medium: 'Fresco on lime plaster' },
     { motif: 'serpent', file: 'File:Teotihuacan, Citadel, Temple of the Feathered Serpent (20686669345).jpg', title: 'Feathered Serpent (Quetzalcoatl)', date: 'c. 200 CE', year: 200, culture: 'Teotihuacan, Mexico', medium: 'Carved volcanic stone relief' },
     { motif: 'serpent', file: 'File:Linz Mural Harbor translucent snake by Nychos 2016-2219-2.jpg', title: 'Translucent Snake mural', artist: 'Nychos', date: '2016', year: 2016, culture: 'Linz, Austria', medium: 'Spray paint mural on harbor wall' },
     // --- Fish ---
     { motif: 'fish', file: 'File:150425 Koinobori Chizu Tottori pref Japan01bs.jpg', title: 'Koinobori (carp streamers)', date: '2015', year: 2015, culture: 'Tottori, Japan', medium: 'Dyed cloth banners' },
-    { motif: 'fish', file: 'File:PikiWiki Israel 32923 A Mural of fish in Jaffa port.JPG', title: 'Fish mural, Jaffa Port', date: '2013', year: 2013, culture: 'Jaffa, Israel', medium: 'Paint on port wall' },
-    { motif: 'fish', file: 'File:Red Fish Mural Near the Port of Oranjestad.jpg', title: 'Red Fish mural, Oranjestad', date: '2020', year: 2020, culture: 'Aruba, Caribbean', medium: 'Paint on wall' },
+    { motif: 'fish', file: 'File:PikiWiki Israel 32923 A Mural of fish in Jaffa port.JPG', title: 'Fish mural, Jaffa Port', artist: 'Suiko', date: 'photographed 2013', year: 2013, culture: 'Jaffa, Israel', medium: 'Paint on port wall' },
+    { motif: 'fish', file: 'File:Red Fish Mural Near the Port of Oranjestad.jpg', title: 'Red Fish mural, Oranjestad', date: 'photographed 2025', year: 2025, culture: 'Aruba, Caribbean', medium: 'Paint on wall' },
     // --- Trees ---
     { motif: 'tree', file: 'File:Assyrian winged genius before the sacred tree, relief from Nimrud, Vatican Museums.jpg', title: 'Sacred Tree of Life relief', date: 'c. 865 BCE', year: -865, culture: 'Nimrud, Assyria (Iraq)', medium: 'Carved gypsum alabaster' },
     { motif: 'tree', file: 'File:Darwin Tree 1837 cropped.png', title: 'Notebook B ("I think" tree of life)', artist: 'Charles Darwin', date: '1837', year: 1837, culture: 'England', medium: 'Ink diagram in pocket notebook' },
-    { motif: 'tree', file: 'File:Árbol de la vida, Metepec.jpg', title: 'Árbol de la Vida (Tree of Life)', date: '2015', year: 2015, culture: 'Metepec, Mexico', medium: 'Painted terracotta clay sculpture' },
-    { motif: 'tree', file: 'File:Madhubani folk art.jpg', title: 'Madhubani tree and folk motif', date: '2019', year: 2019, culture: 'Bihar, India', medium: 'Natural pigment on handmade paper' },
-    { motif: 'tree', file: 'File:Mural drzewo Koński Jar 3 Ursynów.jpg', title: 'Tree mural, Ursynów', date: '2020', year: 2020, culture: 'Warsaw, Poland', medium: 'Mural paint on apartment facade' },
+    { motif: 'tree', file: 'File:Árbol de la vida, Metepec.jpg', title: 'Árbol de la Vida (Tree of Life)', date: 'photographed 2025', year: 2025, culture: 'Metepec, Mexico', medium: 'Painted terracotta clay sculpture' },
+    { motif: 'sun', file: 'File:Madhubani folk art.jpg', title: 'Madhubani painting', date: 'photographed 2024', year: 2024, culture: 'Bihar, India', medium: 'Acrylic paint, in a folk tradition of rice paste and natural colours' },
+    { motif: 'tree', file: 'File:Mural drzewo Koński Jar 3 Ursynów.jpg', title: 'Rezerwat, a tree mural in Ursynów', artist: 'Mikołaj Olizar-Zakrzewski', date: 'photographed 2022', year: 2022, culture: 'Warsaw, Poland', medium: 'Mural paint on apartment facade' },
     // --- Waves ---
     { motif: 'wave', file: 'File:Wall painting of dolphins from Knossos (Queen´s Megaron) - Heraklion AM.jpg', title: 'Sea and dolphins fresco, Knossos', date: 'c. 1500 BCE', year: -1500, culture: 'Minoan, Crete, Greece', medium: 'Fresco pigment on plaster' },
     { motif: 'wave', file: 'File:Great Wave off Kanagawa2.jpg', title: 'The Great Wave off Kanagawa', artist: 'Katsushika Hokusai', date: 'c. 1831', year: 1831, culture: 'Japan', medium: 'Polychrome woodblock print' },
-    { motif: 'wave', file: 'File:Marshall Islands stick chart, Rebbelib type. LOC 2010586182.jpg', title: 'Rebbelib ocean wave stick chart', date: 'c. 1890', year: 1890, culture: 'Marshall Islands, Micronesia', medium: 'Coconut frond ribs, fiber and cowrie shells' },
-    { motif: 'wave', file: 'File:Sine wave 10 kHz displayed on analog oscilloscope.jpg', title: '10 kHz sine wave trace', date: '2017', year: 2017, culture: 'International scientific instrument', medium: 'Phosphor beam on analog oscilloscope' },
+    { motif: 'wave', file: 'File:Marshall Islands stick chart, Rebbelib type. LOC 2010586182.jpg', title: 'Rebbelib ocean wave stick chart', date: '1920s', year: 1920, culture: 'Marshall Islands, Micronesia', medium: 'Coconut frond ribs, fiber and cowrie shells' },
+    { motif: 'wave', file: 'File:Sine wave 10 kHz displayed on analog oscilloscope.jpg', title: '10 kHz sine wave trace', date: 'photographed 2014', year: 2014, culture: 'International scientific instrument', medium: 'Phosphor beam on analog oscilloscope' },
     { motif: 'wave', file: 'File:ISO 7010 W056 warning; tsunami hazard zone.svg', title: 'ISO 7010 Tsunami warning sign', date: '2019', year: 2019, culture: 'International Standard (ISO, Geneva)', medium: 'Standardized safety pictogram' },
     // --- Writing ---
     { motif: 'writing', file: 'File:Blombo.jpg', title: 'Blombos Cave engraved ochre', date: 'c. 73,000 BCE', year: -73000, culture: 'Western Cape, South Africa', medium: 'Cross-hatched engraving on ochre stone' },
-    { motif: 'writing', file: 'File:Intaglio seal (H97-3433-7617-01) Indus Fish symbol .png', title: 'Indus Valley script intaglio seal', date: 'c. 2500 BCE', year: -2500, culture: 'Harappa, Indus Valley (Pakistan)', medium: 'Carved steatite seal' },
+    { motif: 'writing', file: 'File:Intaglio seal (H97-3433-7617-01) Indus Fish symbol .png', title: 'Indus Valley script intaglio seal', date: 'c. 2200 BCE', year: -2200, culture: 'Harappa, Indus Valley (Pakistan)', medium: 'Carved steatite seal' },
     { motif: 'writing', file: 'File:Oracle bone from the Couling-Chalfant collection.jpg', title: 'Shang Dynasty oracle bone', date: 'c. 1200 BCE', year: -1200, culture: 'Anyang, China', medium: 'Divination script incised on ox scapula' },
     { motif: 'writing', file: 'File:Dresden codex, page 2.jpg', title: 'Maya Dresden Codex', date: 'c. 1200', year: 1200, culture: 'Yucatán, Mexico', medium: 'Pigment on amate fig-bark paper' },
     { motif: 'writing', file: 'File:52 Quipu Inca Larco Museum Lima Peru 1840.jpg', title: 'Inca Quipu knotted record', date: 'c. 1450', year: 1450, culture: 'Andes, Peru', medium: 'Knotted cotton and camelid cords' },
     { motif: 'writing', file: 'File:Ethiopian, Illuminated Manuscript, 18th century.jpg', title: 'Ethiopian Ge\'ez illuminated manuscript', date: '18th century', year: 1750, culture: 'Ethiopia', medium: 'Ink and pigment on parchment' },
-    { motif: 'writing', file: 'File:Adinkra cloth.JPG', title: 'Adinkra stamped cloth', date: 'c. 1900', year: 1900, culture: 'Asante, Ghana', medium: 'Calabash stamps and badie dye on cotton' },
-    { motif: 'writing', file: 'File:Samarkand Kufic Quran, 1905 (2022-07-05) 03.jpg', title: 'Samarkand Kufic Quran leaf', date: 'c. 800 (facsimile)', year: 800, culture: 'Iraq / Uzbekistan', medium: 'Kufic calligraphy ink on parchment' },
+    { motif: 'writing', file: 'File:Adinkra cloth.JPG', title: 'Adinkra mourning cloth', date: 'collected in 1817', year: 1817, culture: 'Kumasi, Asante, Ghana', medium: 'Calabash stamps and badie dye on cotton' },
+    { motif: 'writing', file: 'File:Samarkand Kufic Quran, 1905 (2022-07-05) 03.jpg', title: 'Samarkand Kufic Quran leaf', date: 'c. 800 (1905 facsimile)', year: 800, culture: 'Iraq / Uzbekistan', medium: 'Kufic calligraphy ink on parchment' },
     { motif: 'writing', file: 'File:The Sounds of Earth Record Cover - GPN-2000-001978.jpg', title: 'Voyager Golden Record cover', date: '1977', year: 1977, culture: 'International / Interstellar (NASA)', medium: 'Engraved gold-plated aluminum cover' },
-    { motif: 'writing', file: 'File:Braille Tactile street sign Old Cleveland Rd and Logan Rd Stones Corner P1050173.jpg', title: 'Braille tactile street sign', date: '2019', year: 2019, culture: 'Brisbane, Australia', medium: 'Embossed aluminum tactile signage' },
-    { motif: 'writing', file: 'File:Colorful neon street signs in Kabukichō, Shinjuku, Tokyo.jpg', title: 'Shinjuku neon kanji street signs', date: '2018', year: 2018, culture: 'Tokyo, Japan', medium: 'Illuminated neon and LED street signage' },
+    { motif: 'writing', file: 'File:Braille Tactile street sign Old Cleveland Rd and Logan Rd Stones Corner P1050173.jpg', title: 'Braille tactile street sign', date: 'photographed 2018', year: 2018, culture: 'Brisbane, Australia', medium: 'Embossed aluminum tactile signage' },
+    { motif: 'writing', file: 'File:Colorful neon street signs in Kabukichō, Shinjuku, Tokyo.jpg', title: 'Shinjuku neon kanji street signs', date: 'photographed 2019', year: 2019, culture: 'Tokyo, Japan', medium: 'Illuminated neon and LED street signage' },
     // --- Suns & circles ---
     { motif: 'sun', file: 'File:1600 Himmelsscheibe von Nebra sky disk anagoria.jpg', title: 'Nebra Sky Disc', date: 'c. 1600 BCE', year: -1600, culture: 'Saxony-Anhalt, Germany', medium: 'Bronze inlaid with gold leaf' },
     { motif: 'sun', file: 'File:Trundholm Sun Chariot.jpg', title: 'Trundholm Sun Chariot', date: 'c. 1400 BCE', year: -1400, culture: 'Nordic Bronze Age, Denmark', medium: 'Bronze and gold leaf' },
     { motif: 'sun', file: 'File:Aztec Sun Stone or Calendar Stone.jpg', title: 'Piedra del Sol (Aztec Sun Stone)', date: 'c. 1500', year: 1500, culture: 'Tenochtitlan, Mexico', medium: 'Carved basalt monolith' },
     { motif: 'sun', file: 'File:Astrolabe, c. 1601, Isa ibn Allahdad, Indo-Persian, brass - Art Institute of Chicago - DSC09729.JPG', title: 'Planispheric Astrolabe', artist: 'Isa ibn Allahdad', date: 'c. 1601', year: 1601, culture: 'Lahore, Mughal Empire (Pakistan)', medium: 'Engraved brass astronomical instrument' },
-    { motif: 'sun', file: 'File:Balbuena Metro.JPG', title: 'Mexico City Metro station icon', artist: 'Lance Wyman (system)', date: '1969', year: 1969, culture: 'Mexico City, Mexico', medium: 'Public transit graphic sign' },
-    { motif: 'sun', file: 'File:Moon and Sun. - 15 Tavaszmező Street, 2016 Józsefváros.jpg', title: 'Moon and Sun street mural', date: '2016', year: 2016, culture: 'Budapest, Hungary', medium: 'Mural paint on plaster facade' },
-    { motif: 'sun', file: 'File:Moroccan zellige in Fes.jpg', title: 'Zellige radial star tilework', date: '2018', year: 2018, culture: 'Fes, Morocco', medium: 'Hand-cut glazed terracotta mosaic' },
-    { motif: 'sun', file: 'File:A Beautiful Rangoli.jpg', title: 'Rangoli radial floor pattern', date: '2018', year: 2018, culture: 'India', medium: 'Coloured powder drawn by hand' }
+    { motif: 'sun', file: 'File:Moon and Sun. - 15 Tavaszmező Street, 2016 Józsefváros.jpg', title: 'Moon and Sun facade panels', artist: 'Building by Gyula Pártos', date: '1901', year: 1901, culture: 'Budapest, Hungary', medium: 'Art Nouveau facade decoration' },
+    { motif: 'sun', file: 'File:Moroccan zellige in Fes.jpg', title: 'Zellige radial star tilework', date: 'photographed 2016', year: 2016, culture: 'Fes, Morocco', medium: 'Hand-cut glazed terracotta mosaic' },
+    { motif: 'sun', file: 'File:A Beautiful Rangoli.jpg', title: 'Rangoli radial floor pattern', date: 'photographed 2020', year: 2020, culture: 'Karur, Tamil Nadu, India', medium: 'Coloured powder drawn by hand' }
 ];
 
 // Cave-art sites on Wikimedia Commons. Commons files carry no artwork date, so each site gets its
@@ -154,9 +155,8 @@ const GLOBAL_ANCHORS = [
 // Chauvet 37,000–33,500 years ago; Willendorf ~30,000 years ago; Pech Merle Gravettian ~25,000 BC to
 // Magdalenian ~16,000 BC; Lascaux 17,000–22,000 years ago; Cueva de las Manos 7,300 BC–AD 700; Newgrange ~3100 BC.
 const SITES = [
-    { cats: ['Chauvet Cave'], max: 1, title: 'Chauvet Cave painting', date: 'c. 35,000–31,500 BCE', year: -35000, culture: 'Aurignacian, Ardèche, France', medium: 'Charcoal and ochre on cave wall' },
     { cats: ['Venus of Willendorf'], max: 1, pinnedMotif: 'figure', title: 'Venus of Willendorf', date: 'c. 28,000 BCE', year: -28000, culture: 'Gravettian, Lower Austria', medium: 'Limestone with red ochre' },
-    { cats: ['Grotte du Pech Merle'], max: 1, title: 'Pech Merle cave painting', date: 'c. 25,000–16,000 BCE', year: -25000, culture: 'Gravettian, Lot, France', medium: 'Pigment on cave wall' },
+    { cats: ['Grotte du Pech Merle'], max: 1, title: 'Pech Merle hand stencil and dots', date: 'c. 25,000–16,000 BCE', year: -25000, culture: 'Gravettian, Lot, France', medium: 'Pigment on cave wall' },
     { cats: ['Art of Lascaux'], max: 2, replicas: ['Lascaux 2', 'Lascaux 4'], title: 'Lascaux cave painting', date: 'c. 20,000–15,000 BCE', year: -20000, culture: 'Magdalenian, Dordogne, France', medium: 'Pigment on cave wall' },
     { cats: ['Cave paintings in Cueva de las Manos, Río Pinturas'], title: 'Cueva de las Manos', date: 'c. 7300 BCE–700 CE', year: -7300, culture: 'Río Pinturas, Patagonia, Argentina', medium: 'Mineral pigment on rock' },
     { cats: ['Megalithic art at Newgrange', 'Entrance Newgrange tomb'], title: 'Newgrange carved stone', date: 'c. 3100 BCE', year: -3100, culture: 'Neolithic, Brú na Bóinne, Ireland', medium: 'Carved stone' }
@@ -246,6 +246,13 @@ async function aicSearch(q, ancient, limit) {
     }));
 }
 
+/** Cleveland's place, most of it: "Africa, West Africa, Mali, Dogon-style maker" → "Mali, Dogon-style maker". Periods go; the date says that. */
+function cmaPlace(culture) {
+    const parts = (culture?.[0] ?? '').replace(/^Africa, (?:\w+ Africa, )?|^Southwest, /, '').split(/,(?![^(]*\))/).map((p) => p.trim());
+    const places = parts.filter((p) => !/\d|century|period|dynasty|\breign|\bage\b/i.test(p));
+    return (places.length ? places : parts.slice(0, 1)).join(', ');
+}
+
 async function cmaSearch(q, ancient, limit) {
     const url = `https://openaccess-api.clevelandart.org/api/artworks/?q=${encodeURIComponent(q)}&cc0=1&has_image=1&limit=${limit}${ancient ? '&created_before=-500' : ''}`;
     const { data } = await (await fetchRetry(url)).json();
@@ -257,7 +264,7 @@ async function cmaSearch(q, ancient, limit) {
         date: d.creation_date,
         yearStart: d.creation_date_earliest,
         yearEnd: d.creation_date_latest,
-        culture: (d.culture || []).join('; ').split(',')[0],
+        culture: cmaPlace(d.culture),
         medium: d.technique || '',
         thumbUrl: d.images.web.url,
         fullUrl: d.images.web.url,
@@ -289,6 +296,11 @@ async function politeGet(dir, url, gap) {
 }
 const metGet = (path) => politeGet('met', `${MET}/${path}`, 1500);
 
+function metPlace(d) {
+    if (d.culture) return d.culture === 'Atlantic Watershed' ? `Atlantic Watershed, ${d.country}` : d.culture;
+    return d.department === 'Egyptian Art' ? 'Egypt' : d.country || d.region || d.artistNationality || d.period || '';
+}
+
 async function metSearch(q, ancient, limit) {
     // v1/search was retired on 2026-10-01; v1.1 is paginated (limit/offset), same response shape.
     const found = await metGet(`v1.1/search?hasImages=true&q=${encodeURIComponent(q)}&limit=${limit}${ancient ? '&dateBegin=-50000&dateEnd=-500' : ''}`);
@@ -304,7 +316,7 @@ async function metSearch(q, ancient, limit) {
             date: d.objectDate,
             yearStart: d.objectBeginDate,
             yearEnd: d.objectEndDate,
-            culture: d.culture || d.country || d.period || '',
+            culture: metPlace(d),
             medium: d.medium || '',
             thumbUrl: d.primaryImageSmall,
             fullUrl: d.primaryImage || d.primaryImageSmall,
@@ -513,7 +525,7 @@ async function commonsSites() {
             if (!(/^(pd|cc0)/i.test(lic) || /^(public domain|cc0)/i.test(short))) continue;
             if (!/jpeg|png/.test(ii.mime) || /stamp|briefmarke|sello|timbre|map\b|plan\b|logo|diagram/i.test(p.title)) continue;
             const text = `${p.title} ${stripTags(ext.ImageDescription?.value)}`;
-            const replica = p.replica || /replica|réplique|réplica|facsimile|fac-similé|neocueva|lascaux ?(ii|iv|2|4)\b|chauvet ?2\b/i.test(text);
+            const replica = p.replica || /replica|réplique|réplica|facsimile|fac-similé|kopie|neocueva|lascaux ?(ii|iv|2|4)\b|chauvet ?2\b/i.test(text);
             out.push({
                 key: `wmc_${p.pageid}`,
                 source: 'Wikimedia Commons',
@@ -560,7 +572,33 @@ async function stageCandidates() {
     const met = await cached('candidates-met', () => searchAll([[metSearch, false, 10, ['hand', 'spiral', 'eye', 'bird', 'serpent', 'wave']], [metSearch, true, 24]], DEEP_QUERIES));
     // Later sources overwrite earlier ones on identical keys so curated global anchors keep their rich metadata.
     const byKey = new Map([...museums, ...sun, ...met, ...wellcome, ...commons, ...global].map((c) => [c.key, c]));
-    return [...byKey.values()];
+    // No date text means the museum doesn't know: the Met then gives a catch-all range (Cypriot "3900 BC to AD 100"),
+    // and its start once became "a 5,900-year-old spiral".
+    return [...byKey.values()].filter((c) => c.date?.trim()).map(tidy);
+}
+
+// Works CLIP files under the wrong mark, checked by eye.
+const PINS = { met_324154: 'eye', met_324150: 'eye', wmc_557567: 'hand' };
+const NOT_A_PERSON = /^(?:Egyptian|China|Japan|Tibet|Korea|India|Iran|Etruscan|Teotihuacan|Northern French|Franco-Flemish|Greek;.*|Unknown artist|Artist unknown.*)$/;
+const PEOPLE = /^(?:Luluwa|Huaxtec|Nayarit|Tiwanaku-Wari)$/;
+
+/** Makes a museum record say what its own label says. */
+function tidy(c) {
+    c = { ...c, ...(PINS[c.key] && { pinnedMotif: PINS[c.key] }) };
+    if (c.date === 'n.d.') c.date = `undated, ${c.yearStart}–${c.yearEnd}`;
+    // The Art Institute puts a culture where the artist goes when no artist is known.
+    if (PEOPLE.test(c.artist)) c.culture = [c.artist, c.culture].filter(Boolean).join(', ');
+    if (PEOPLE.test(c.artist) || NOT_A_PERSON.test(c.artist)) c.artist = '';
+    // Wellcome's "Das, Bhawani, active 1783." → "Bhawani Das"
+    if (c.key.startsWith('wlc_')) c.artist = c.artist.split('; ').map((a) => a.replace(/(\p{L}{2})\.$/u, '$1').replace(/^([^,]+), ([^,]+)(?:,.*)?$/, '$2 $1')).join('; ');
+    return c;
+}
+
+/** Museums pad "c. 1886" to 1881–1891 for searching. Show the year on the label, not the padding. */
+function labelYear(c) {
+    const bce = /^\D*(\d[\d,]*)(?:[–-]\d[\d,]*)? ?(?:BCE|B\.?C)/.exec(c.date), ce = /^\D*(\d{3,4})(?![\d,])/.exec(c.date);
+    const y = bce ? -Number(bce[1].replace(/,/g, '')) : ce && !/B\.?C/.test(c.date) ? Number(ce[1]) : null;
+    if (y != null && y >= c.yearStart - 15 && y <= c.yearEnd) c.yearStart = y;
 }
 
 // ---------- Stage 2: thumbnails ----------
@@ -754,15 +792,14 @@ function relate(chosen, image) {
     const vecs = chosen.map((c) => blend(c, image));
 
     // Echoes: the same mark in other eras (one per era, so threads cross time), most similar first.
-    // A different motif only gets in as a close visual match, so a thread never joins two unrelated things.
+    // Never another mark: drift follows echoes, and one stray thread sent every Waves chapter into Fish.
     const echoes = chosen.map((c, i) => {
-        const ranked = chosen.map((o, j) => ({ j, s: dot(vecs[i], vecs[j]), same: o.motif === c.motif }))
-            .filter(({ j, s }) => j !== i && s < 0.94)
+        const ranked = chosen.map((o, j) => ({ j, s: dot(vecs[i], vecs[j]) }))
+            .filter(({ j, s }) => j !== i && chosen[j].motif === c.motif && s < 0.94)
             .sort((a, b) => b.s - a.s);
-        const best = ranked[0]?.s ?? 0;
         const seen = new Set([eraOf(c.yearStart)]);
         const out = [];
-        for (const r of [...ranked.filter((r) => r.same), ...ranked.filter((r) => !r.same && r.s > best - 0.04)]) {
+        for (const r of ranked) {
             const e = eraOf(chosen[r.j].yearStart);
             if (seen.has(e)) continue;
             seen.add(e);
@@ -772,7 +809,7 @@ function relate(chosen, image) {
         return out.sort((a, b) => b.s - a.s);
     });
     const flat = echoes.flatMap((list, i) => list.map((e) => ({ i, j: e.j })));
-    console.log(`  echoes: ${(100 * flat.filter(({ i, j }) => chosen[i].motif === chosen[j].motif).length / flat.length).toFixed(0)}% same motif, median gap ${flat.map(({ i, j }) => Math.abs(chosen[i].yearStart - chosen[j].yearStart)).sort((a, b) => a - b)[flat.length >> 1]} years`);
+    console.log(`  echoes: ${flat.length}, median gap ${flat.map(({ i, j }) => Math.abs(chosen[i].yearStart - chosen[j].yearStart)).sort((a, b) => a - b)[flat.length >> 1]} years`);
 
     // Motif map: each motif's mean look, projected to 2D, so related marks sit side by side.
     const present = MOTIFS.filter((m) => chosen.some((c) => c.motif === m.id));
@@ -806,6 +843,7 @@ console.log(`  ${chosen.length} works chosen`);
 console.log('5/6 art files');
 await stageArt(chosen);
 chosen = chosen.filter((c) => !c.failed);
+chosen.forEach(labelYear);
 console.log('6/6 echoes + motif map');
 const { echoes, centers } = relate(chosen, emb.image);
 

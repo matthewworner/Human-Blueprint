@@ -1,6 +1,6 @@
 # The Human Blueprint — Status
 
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-26
 
 ## Stage
 
@@ -11,14 +11,14 @@
 
 ## What it is now
 
-**Corpus — `public/corpus.json`, 327 marks, 14 motifs, c. 73,000 BCE → 2023.** Built by `scripts/build-corpus.mjs`:
+**Corpus — `public/corpus.json`, 327 marks, 14 motifs, c. 73,000 BCE → 2026.** Built by `scripts/build-corpus.mjs`:
 
-1. Combines five global open-access sources (all licences verified per record — Public Domain, CC0, CC-BY, or CC-BY-SA, never NC/ND): **Wikimedia Commons** (74 marks: cave/rock art, living folk traditions, scientific drawings, transit/ISO signage, space plaques, street murals), **Wellcome Collection** (UK, 38 works: global science, anatomy, cosmology, botany, folklore), **Cleveland Museum of Art** (88), **Art Institute of Chicago** (73), and **The Metropolitan Museum of Art** (54).
-2. Spans all inhabited continents and beyond fine art: Blombos Cave engraved ochre (South Africa, c. 73,000 BCE), Leang Pettakere hand stencils (Sulawesi, Indonesia, c. 38,000 BCE), Chauvet/Willendorf/Pech Merle/Lascaux/Newgrange/Uffington/Nebra/Trundholm/Knossos/Phaistos (Europe), Bhimbetka/Kolam/Mehndi/Madhubani/Rangoli (India), Indus Valley/Lahore astrolabe (Pakistan), Boudhanath Stupa (Nepal), Tassili n'Ajjer (Algeria), San rock art (South Africa), Adinkra (Ghana), Ethiopian Ge'ez manuscript, Moroccan Zellige, Nimrud Tree of Life (Iraq), Nazar (Turkey), Shang oracle bone (China), Hokusai/Koinobori/origami/Shinjuku neon (Japan), Māori whakairo & koruru (Aotearoa New Zealand), Marshall Islands Rebbelib wave chart (Micronesia), Braille street sign (Brisbane, Australia), Nazca geoglyphs & Inca quipu (Peru), Aztec Sun Stone / Dresden Codex / Teotihuacan / Posada / Árbol de la Vida / Metro icons (Mexico), Cueva de las Manos (Argentina), Darwin's 1837 tree sketch, Pioneer 10, Arecibo, Voyager Golden Record, oscilloscope sine wave, ISO 7010 tsunami sign, and contemporary murals through 2023.
-3. 3,682 candidates scored locally with CLIP (`@xenova/transformers`, ViT-B/32) using universal non-museum prompts across **14 motifs** (added **Suns & circles**).
+1. Combines five global open-access sources (all licences verified per record — Public Domain, CC0, CC-BY, or CC-BY-SA, never NC/ND): **Wikimedia Commons** (72 marks: cave/rock art, living folk traditions, scientific drawings, transit/ISO signage, space plaques, street murals), **Wellcome Collection** (UK, 36 works: global science, anatomy, cosmology, botany, folklore), **Cleveland Museum of Art** (88), **Art Institute of Chicago** (75), and **The Metropolitan Museum of Art** (56).
+2. Spans all inhabited continents and beyond fine art: Blombos Cave engraved ochre (South Africa, c. 73,000 BCE), Leang Pettakere hand stencils (Sulawesi, Indonesia, c. 38,000 BCE), Chauvet/Willendorf/Pech Merle/Lascaux/Newgrange/Uffington/Nebra/Trundholm/Knossos/Phaistos (Europe), Bhimbetka/Kolam/Mehndi/Madhubani/Rangoli (India), Indus Valley/Lahore astrolabe (Pakistan), Boudhanath Stupa (Nepal), Tassili n'Ajjer (Algeria), San rock art (South Africa), Adinkra (Ghana), Ethiopian Ge'ez manuscript, Moroccan Zellige, Nimrud Tree of Life (Iraq), Nazar (Turkey), Shang oracle bone (China), Hokusai/Koinobori/origami/Shinjuku neon (Japan), Māori whakairo & koruru (Aotearoa New Zealand), Marshall Islands Rebbelib wave chart (Micronesia), Braille street sign (Brisbane, Australia), Nazca geoglyphs & Inca quipu (Peru), Aztec Sun Stone / Dresden Codex / Teotihuacan / Posada / Árbol de la Vida (Mexico), Cueva de las Manos (Argentina), Darwin's 1837 tree sketch, Pioneer 10, Arecibo, Voyager Golden Record, oscilloscope sine wave, ISO 7010 tsunami sign, and contemporary murals through 2023.
+3. 3,651 candidates scored locally with CLIP (`@xenova/transformers`, ViT-B/32) using universal non-museum prompts across **14 motifs** (added **Suns & circles**).
 4. Picks up to **24 per motif**, round-robin across **12 eras** (pre-10,000 BCE through 2020+).
-5. **Visual review on contact sheets:** 182 exclusions with reasons in `scripts/corpus-exclude.txt`.
-6. Precomputes each mark's **echoes**: **100% same motif; median gap 1,235 years.** Images are self-hosted WebP (320 px thumbs, 1024 px full; 35 MB in total).
+5. **Visual review on contact sheets:** 208 exclusions with reasons in `scripts/corpus-exclude.txt`.
+6. Precomputes each mark's **echoes**: **100% same motif; median gap 1,295 years.** Images are self-hosted WebP (320 px thumbs, 1024 px full; 35 MB in total).
 
 **Experience — `src/field.js`, `src/main.js`, `src/sound.js`:**
 
@@ -62,7 +62,9 @@
 
 ## Known limits
 
-- **Two motifs sit at 20 instead of 24:** eyes (20) and waves (20), after visual pruning kept quality over padding.
+- **Three motifs sit below 24:** faces (22), eyes (21) and waves (20), after visual pruning kept quality over padding.
+- **Drift only ever visits about 150 of the 327 works:** it keeps choosing the evenly spaced dates. Next to fix.
+- **`v1.0.0` still ships the old data.** The 2026-12-26 corrections reach the screensaver with the next release.
 - **Deep-time rock-art dates are approximate site datings,** not individual pigment radiocarbon dates.
 - **The Met's API blocks bursts** (Imperva). The builder waits it out and caches everything, so a cold rebuild is slow (hours) but incremental runs take ~15 seconds.
 - **Release live:** `v1.0.0` is published on GitHub (`https://github.com/matthewworner/Human-Blueprint/releases/tag/v1.0.0`) with the notarised `HumanBlueprint.saver.zip` (matching local sha256) and live README download link verified.
@@ -74,6 +76,7 @@
 
 ## History
 
+- **2026-12-26:** data review of all 327 works against their pictures and source records: 20 works replaced, two moved to the right mark, guessed dates on hand-entered works corrected, Cleveland's place names restored, echoes limited to the same mark. Details in `CHANGELOG.md`.
 - **2026-12-13:** UI and screensaver polish (caption & mobile echo scrims, clickable island/lane labels, `← Map` and `←`/`→` chronological controls, echo thumbnail hover tooltips with single-thread highlight, interactive era-scrubbing bottom time ruler, clean screensaver chapter title cards, exact `1 / N` step breadcrumbs, forward-time leap phrasing, gentle dwell push-in, clean Wellcome titles/mediums, close-up Sulawesi hand stencils, and `Docs/screenshots/social-card.png`). Rebuilt, tested (`npm test`), installed on this Mac, and pushed to `main`.
 - **2026-12-06:** deep time (Met + Commons cave art), 24 per motif, phone rotation, the macOS screensaver, notarised release build.
 - **2026-12-05**: corpus and experience rebuilt on `fresh-look`.

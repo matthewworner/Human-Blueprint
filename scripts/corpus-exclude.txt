@@ -188,3 +188,30 @@ cma_155557  # jade bead necklace, not a serpent: Necklace
 aic_183083  # Plains war shirt, not a serpent: War Shirt
 wmc_78155085  # modern line drawing of Newgrange carvings, not writing: Newgrange carved stone
 cma_150857  # relief carving without writing: Section of a Coffin Platform
+# Data review 2026-12-26 (every work checked against its picture and its museum record):
+cma_98359  # a lion, not a horse: Stater: Lion, owl (reverse)
+cma_111499  # a bull, not a horse: Europa on Bull
+aic_86331  # camels, not horses: Camel Riders
+wmc_196797660  # postcard of stalactites, no painting: Pech Merle
+wmc_196741571  # postcard of stalactites, no painting: Pech Merle
+met_327685  # winged horse, not a bird: Cylinder seal
+wlc_cg87bp5t  # a herb, not a tree: Horsemint
+wlc_r43qm9yw  # leaves and fruit, no tree shown: Pendo tree
+cma_155541  # plain cup, no spiral: Offering Group
+aic_269  # drinking cup, no eyes: Kylix
+aic_281  # plain black cup, not a sun: Stemless Kylix
+aic_7012  # "Not for publication" printed on the image: Head of Child
+aic_144926  # "Not for publication" printed on the image: Altar Table with Mandala
+met_571013  # mace head, no spiral
+met_324825  # concentric bands of animals, not a spiral: Bowl decorated with horned animals
+cma_125216  # ear flare, no spiral
+wlc_d6mca56j  # a shrub's flowering stem, not a tree: Tree mallow
+cma_154261  # animals, no writing: Running Animals Belt
+cma_114777  # the other screen of cma_114778: Horse Stable
+cma_668916  # half of cma_543423: Right Scroll from Calligraphy Couplet
+wmc_6909328  # replica photographed against a window: Pech Merle (the hand stencil is a real cave photo)
+aic_6827  # the museum's server returns a broken image file
+cma_668914  # half of cma_543423: Left Scroll from Calligraphy Couplet
+aic_42000  # a self-portrait, not writing: Self-Portrait with Inscription
+cma_155561  # a plain ring, no spiral: Ear Ornament
+aic_135058  # a bead necklace, no spiral: String of Beads

@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { createServer } from 'vite';
 
 // Browser regression for The Human Blueprint: boot with a hanging artwork,
 // hover → echoes, click → focus, space → leap through time, unfold time,
 // corpus timeout, and drift (ambient) mode entering and exiting.
+
+// The data first: each of these has been wrong before and reached the screen.
+const { works } = JSON.parse(readFileSync('public/corpus.json', 'utf8'));
+const byId = new Map(works.map((w) => [w.id, w]));
+for (const w of works) {
+    assert(w.date.trim(), `${w.id} has no date`);
+    assert(!/^Africa/.test(w.culture), `${w.id} says only "${w.culture}"`);
+    for (const e of w.echoes) assert.equal(byId.get(e)?.motif, w.motif, `${w.id} echoes ${e}, a different mark`);
+    for (const f of [`${w.id}.webp`, `thumb/${w.id}.webp`]) assert(existsSync(`public/art/${f}`), `missing image ${f}`);
+}
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, open: false } });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
