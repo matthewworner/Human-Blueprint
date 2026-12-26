@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { createServer } from 'vite';
+import { chapterStops } from '../src/chapters.js';
 
 // Browser regression for The Human Blueprint: boot with a hanging artwork,
 // hover → echoes, click → focus, space → leap through time, unfold time,
@@ -15,6 +16,23 @@ for (const w of works) {
     assert(!/^Africa/.test(w.culture), `${w.id} says only "${w.culture}"`);
     for (const e of w.echoes) assert.equal(byId.get(e)?.motif, w.motif, `${w.id} echoes ${e}, a different mark`);
     for (const f of [`${w.id}.webp`, `thumb/${w.id}.webp`]) assert(existsSync(`public/art/${f}`), `missing image ${f}`);
+}
+
+// Drift deals out the whole collection: every work within four chapters of its mark, never back in time, no repeats.
+for (const motif of new Set(works.map((w) => w.motif))) {
+    const mine = works.filter((w) => w.motif === motif).sort((a, b) => a.year - b.year).map((data) => ({ data }));
+    for (const w of mine) w.echoes = w.data.echoes.map((id) => mine.find((o) => o.data.id === id));
+    const shown = new Set(), ever = new Set();
+    for (let chapter = 0; chapter < 4; chapter++) {
+        const stops = chapterStops(mine, shown);
+        stops.forEach((w, i) => {
+            assert(i === 0 || w.data.year >= stops[i - 1].data.year, `${motif}: drift went back in time`);
+            shown.add(w.data.id);
+            ever.add(w);
+        });
+        assert.equal(new Set(stops).size, stops.length, `${motif}: a work repeats inside a chapter`);
+    }
+    assert.equal(ever.size, mine.length, `${motif}: drift never shows ${mine.filter((w) => !ever.has(w)).map((w) => w.data.id)}`);
 }
 
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, open: false } });
@@ -144,7 +162,8 @@ try {
     await until(sav, () => window.__bp.state().focused !== window.__first && !window.__bp.state().travelling, 20000, 'saver second stop');
     const second = (await sav.evaluate(() => window.__bp.state())).focused;
     const years = await sav.evaluate((ids) => fetch('/corpus.json').then((r) => r.json()).then((c) => ids.map((id) => c.works.find((w) => w.id === id).year)), [first, second]);
-    assert(years[1] > years[0], `Drift went back in time: ${years.join(' → ')}`);
+    assert(years[1] >= years[0], `Drift went back in time: ${years.join(' → ')}`);
+    assert.equal((await sav.$$('#echo-list .echo')).length, 2, 'The strip should hold the chapter so far');
     assert.deepEqual(savErrors, []);
 
     console.log('Smoke test passed: boot with hanging texture, hover, focus, leap, time mode, corpus timeout, drift, screensaver mode moving forward in time.');

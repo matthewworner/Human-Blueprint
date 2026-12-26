@@ -1,5 +1,6 @@
 import { Field, formatYear } from './field.js';
 import { Sound } from './sound.js';
+import { chapterStops } from './chapters.js';
 
 const $ = (s) => document.querySelector(s);
 const CORPUS_TIMEOUT_MS = 5000;
@@ -44,6 +45,7 @@ class App {
         this.ambient = false;
         this.visited = [];
         this.chapter = null;
+        try { this.shown = new Set(JSON.parse(store.get('bp-shown'))); } catch { this.shown = new Set(); } // works drift has shown, kept between nights
         document.body.classList.toggle('saver', saver);
         document.body.classList.toggle('preview', params.has('preview')); // System Settings thumbnail
         this.field = new Field($('#stage'), corpus, {
@@ -52,6 +54,7 @@ class App {
             select: (w) => this.onSelect(w),
             frame: () => this.placeLabels()
         });
+        this.field.still = reducedMotion;
         this.buildLabels();
         this.buildRuler();
         this.bindRuler();
@@ -98,6 +101,7 @@ class App {
 
     onFocus(w) {
         document.body.classList.toggle('focused', !!w);
+        document.body.classList.toggle('staged', !!w && this.ambient);
         document.body.classList.remove('touch-preview');
         this.field.setEraScrub(null);
         this.caption(w);
@@ -156,7 +160,7 @@ class App {
 
     leap() { return this.journey(this.nextLeap()); }
 
-    /** Travel with the year counter rolling through time between the two works. */
+    /** Travel with the year counter rolling through time between the two works. In drift, the next work dissolves up through this one. */
     journey(to) {
         const from = this.field.focused;
         if (!to || this.field.travel) return Promise.resolve();
@@ -164,6 +168,8 @@ class App {
         if (this.visited.length > 50) this.visited.shift();
         return new Promise((resolve) => {
             const travelEl = $('#travel');
+            const drift = this.ambient && !!from;
+            if (drift) $('#caption').classList.remove('show'); // onFocus brings it back with the new work
             if (from) {
                 const delta = to.data.year - from.data.year;
                 const gap = Math.abs(delta);
@@ -176,18 +182,18 @@ class App {
             const t0 = this.field.timeT(from ? from.data.year : to.data.year);
             const t1 = this.field.timeT(to.data.year);
             const seconds = reducedMotion ? 0.6 : undefined;
-            this.field.travelTo(to, {
+            this.field[drift ? 'dissolveTo' : 'travelTo'](to, {
                 seconds,
                 onProgress: (e, k) => {
                     if (!from) return;
                     const tt = t0 + (t1 - t0) * Math.min(1, e * 1.1);
                     $('#travel-year').textContent = formatYear(e * 1.1 >= 1 ? to.data.year : Math.round(this.field.yearAt(tt)));
                     this.rulerMarker(tt);
-                    if (k > 0.84) travelEl.classList.remove('show'); // clear the view before the work arrives
+                    if (k > 0.84 && !drift) travelEl.classList.remove('show'); // clear the view before the work arrives
                 },
                 onDone: () => {
                     this.rulerMarker(null);
-                    travelEl.classList.remove('show');
+                    if (!drift) travelEl.classList.remove('show');
                     resolve();
                 }
             });
@@ -241,9 +247,12 @@ class App {
             if (tip) tip.classList.remove('show');
             this.field.highlightEcho(null);
         };
-        for (const e of [...w.echoes].sort((a, b) => a.data.year - b.data.year)) {
+        // In drift the strip is the chapter so far, so the work on show can be compared with the ones it came from.
+        const works = this.ambient ? [...(this.chapter?.visited ?? []), w] : [...w.echoes].sort((a, b) => a.data.year - b.data.year);
+        $('#echoes .label').textContent = this.ambient ? 'The same mark, so far' : 'Echoes across time';
+        for (const e of works) {
             const b = document.createElement('button');
-            b.className = 'echo';
+            b.className = e === w ? 'echo now' : 'echo';
             b.dataset.id = e.data.id;
             b.setAttribute('aria-label', `Travel to ${e.data.title}, ${e.data.date}`);
             const img = document.createElement('img');
@@ -300,7 +309,7 @@ class App {
         for (const t of this.eraTags) place(t, t.pos, time && !f.travel);
         // Only float echo-date labels on the unfolded timeline or when zoomed close (they pile up in map overview).
         const lit = f.hovered || f.focused;
-        const showEchoDates = lit && !f.travel && (time || camZ < 55);
+        const showEchoDates = lit && !f.travel && !f.solo && (time || camZ < 55);
         const echoes = showEchoDates ? lit.echoes : [];
         this.echoTags.forEach((t, i) => {
             const e = echoes[i];
@@ -342,7 +351,7 @@ class App {
         }
         const w = this.field.hovered || this.field.focused;
         if (!w) return;
-        for (const e of w.echoes) dot(e, 3, 'rgba(242,194,124,0.55)');
+        if (!document.body.classList.contains('staged')) for (const e of w.echoes) dot(e, 3, 'rgba(242,194,124,0.55)');
         dot(w, 5, '#f2c27c');
     }
 
@@ -450,7 +459,7 @@ class App {
         if (this.ambient) return;
         this.ambient = true;
         this.ambientRun = (this.ambientRun || 0) + 1;
-        this.field.dwellBreath = true;
+        this.field.drift = true;
         this.field.setEraScrub(null);
         document.body.classList.add('ambient');
         $('#tour-btn').setAttribute('aria-pressed', 'true');
@@ -474,30 +483,33 @@ class App {
     stopAmbient() {
         if (!this.ambient) return;
         this.ambient = false;
-        this.field.dwellBreath = false;
+        this.field.drift = false;
         this.chapter = null;
-        document.body.classList.remove('ambient', 'chapter-opening');
+        document.body.classList.remove('ambient', 'chapter-opening', 'staged');
+        $('#travel').classList.remove('show');
+        // Step back from the large view to the usual one, once any dissolve in progress has landed.
+        const settle = () => {
+            if (this.ambient) return;
+            if (this.field.travel) setTimeout(settle, 100);
+            else if (this.field.focused) this.field.travelTo(this.field.focused, { seconds: 0.8 });
+        };
+        settle();
         $('#tour-btn').setAttribute('aria-pressed', 'false');
         for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) removeEventListener(ev, this.exitAmbient);
         this.caption(this.field.focused || this.field.hovered);
         this.updateRuler();
     }
 
-    /** Drift's next stop: later in time, near an even step towards the mark's newest work, along an echo when one fits. */
-    chapterStep(f, works, left) {
-        const T = (w) => this.field.timeT(w.data.year);
-        const target = T(f) + (T(works.at(-1)) - T(f)) / left;
-        // At least a step's worth later (2% of the time axis), so a chapter never ends on a leap of a year or two.
-        const later = (list) => list.filter((e) => T(e) > T(f) + 0.02).sort((a, b) => Math.abs(T(a) - target) - Math.abs(T(b) - target));
-        const near = later(f.echoes).filter((e) => Math.abs(T(e) - target) < 0.12);
-        const pool = near.length ? near : later(works);
-        return pool[Math.floor(Math.random() * Math.min(2, pool.length))]; // one of the best two, so nights don't repeat exactly
+    /** Remember that drift has shown a work, so it waits its turn before coming round again. */
+    markShown(w) {
+        this.shown.add(w.data.id);
+        store.set('bp-shown', JSON.stringify([...this.shown]));
     }
 
-    // Drift tells the story in chapters: one mark at a time, from its oldest work forward through time to the most
-    // recent, so the year only ever rolls forward. Every mark gets a turn (shuffled) before any repeats. Every third
-    // chapter ends by unfolding time with the mark's oldest work lit, its threads running forward across the timeline.
-    // (Chapters stay on the map: zoomed in on the timeline, the crowded lanes after 1500 bury the focused work.)
+    // Drift tells the story in chapters: one mark at a time, from an early work forward through time to a recent one,
+    // so the year only ever rolls forward. It opens on the map, flies in to the first work, then each next work
+    // dissolves up through the last in the same place, so you see the mark itself carry on. Every mark gets a turn
+    // (shuffled) before any repeats. Every third chapter ends by unfolding time with the mark's oldest work lit.
     async ambientLoop(run) {
         const alive = () => this.ambient && this.ambientRun === run;
         const hold = async (ms) => { for (let t = 0; t < ms && alive(); t += 100) await wait(100); };
@@ -506,45 +518,43 @@ class App {
         while (alive()) {
             while (this.field.travel && alive()) await wait(100);
             if (!alive()) break;
+            travelEl.classList.remove('show');
             if (!order.length) order = this.field.corpus.motifs.map((m) => m.id).sort(() => Math.random() - 0.5);
             const motif = order.shift();
             const works = this.field.works.filter((w) => w.data.motif === motif).sort((a, b) => a.data.year - b.data.year);
             if (this.field.mode === 'time') { this.toggleTime(); await hold(3500); }
             else if (this.field.focused) { this.field.overview(); await hold(2500); }
-            // Pre-plan the chapter stops so the step counter (1 / N) is always exact.
-            const stops = [works[0]];
-            for (let left = 5; left > 0; left--) {
-                const next = this.chapterStep(stops.at(-1), works, left);
-                if (!next) break;
-                stops.push(next);
-            }
-            // Where the mark begins: its oldest work, threads out to its echoes. Then name the chapter cleanly and fly in.
-            let f = stops[0];
+            const stops = chapterStops(works, this.shown);
+            // Where the chapter begins: its first work, threads out to its echoes. Then name the chapter cleanly and fly in.
+            const f = stops[0];
             this.chapter = { step: 1, total: stops.length, visited: [] };
             this.field.setHover(f);
             await hold(3500);
             if (!alive()) break;
             document.body.classList.add('chapter-opening');
             $('#travel-year').textContent = this.motifLabel[motif];
-            $('#travel-gap').textContent = `${formatYear(f.data.year)} → ${formatYear(works.at(-1).data.year)}`;
+            $('#travel-gap').textContent = `${formatYear(f.data.year)} → ${formatYear(stops.at(-1).data.year)}`;
             travelEl.classList.add('show');
             await new Promise((r) => this.field.travelTo(f, {
-                onProgress: (e, k) => { if (k > 0.84) { travelEl.classList.remove('show'); document.body.classList.remove('chapter-opening'); } },
+                onProgress: (e, k) => { if (k > 0.84) travelEl.classList.remove('show'); },
                 onDone: r
             }));
             document.body.classList.remove('chapter-opening');
-            travelEl.classList.remove('show');
-            await hold(4500);
+            if (!alive()) break;
+            $('#travel-year').textContent = formatYear(f.data.year); // from here the year stands beside the work and rolls on
+            $('#travel-gap').textContent = shortPlace(f.data.culture);
+            travelEl.classList.add('show');
+            this.markShown(f);
             for (let s = 1; s < stops.length && alive(); s++) {
-                const next = stops[s];
-                $('#echo-list').querySelector(`[data-id="${next.data.id}"]`)?.classList.add('next'); // mark it in the strip, then go
-                await hold(1500);
+                const ready = this.field.loadFull(stops[s]);
+                await hold(7000);
+                await Promise.race([ready, wait(5000)]); // dissolve into the large image, not the thumbnail
                 if (!alive()) break;
                 this.chapter = { step: s + 1, total: stops.length, visited: stops.slice(0, s) };
-                await this.journey(next);
-                f = next;
-                await hold(5500);
+                await this.journey(stops[s]);
+                if (alive()) this.markShown(stops[s]);
             }
+            await hold(8000);
             if (alive() && ++chapters % 3 === 0) { // the recap
                 this.chapter = null;
                 this.toggleTime();

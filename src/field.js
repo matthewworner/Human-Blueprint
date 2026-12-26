@@ -11,6 +11,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 const MAP_SCALE = 34;      // motif centres are normalised to about ±1
 const SPIRAL_GAP = 2.3;    // world units between neighbours in an island
 const BASE_SIZE = 2.75;    // world units: rough edge length of a square work
+const MAX_EDGE = 4.46;     // a long scroll or a tall figure is scaled down to this, never squashed
 const TIME_SPAN = 92;      // world units from the oldest work to the newest
 const LANE_GAP = 3.4;
 const TIME_SCALE = 0.74;   // works shrink a little when laid out on the timeline
@@ -27,10 +28,15 @@ varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 const workFragment = /* glsl */`
-uniform sampler2D map;
-uniform float hasMap, dim, glow, reveal;
-uniform vec2 size;
+uniform sampler2D map, mapB;
+uniform float hasMap, dim, glow, reveal, blend;
+uniform vec2 size, aspects; // the frame, and the true proportions of map and mapB
 varying vec2 vUv;
+// Fill the frame without stretching: while the frame changes shape in a dissolve, each picture is cropped, not squashed.
+vec3 cover(sampler2D t, float a) {
+    float f = size.x / size.y;
+    return texture2D(t, (vUv - 0.5) * (f > a ? vec2(1.0, a / f) : vec2(f / a, 1.0)) + 0.5).rgb;
+}
 float roundedBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 void main() {
     vec2 p = (vUv - 0.5) * size;
@@ -38,7 +44,12 @@ void main() {
     float aa = fwidth(d);
     float alpha = 1.0 - smoothstep(-aa, aa, d);
     if (alpha < 0.01) discard;
-    vec3 c = hasMap > 0.5 ? texture2D(map, vUv).rgb : vec3(0.06, 0.055, 0.07);
+    vec3 c = hasMap > 0.5 ? cover(map, aspects.x) : vec3(0.06, 0.055, 0.07);
+    if (blend > 0.0) {
+        // The next work comes up through this one's shadows and ink first, its bright ground last.
+        float late = sqrt(dot(c, vec3(0.2126, 0.7152, 0.0722)));
+        c = mix(c, cover(mapB, aspects.y), smoothstep(late - 0.35, late + 0.35, blend * 1.7 - 0.35));
+    }
     c *= mix(1.0, 0.035, dim) * reveal; // linear light: 0.035 reads as ~20% on screen
     float rim = (1.0 - smoothstep(0.0, 0.05 + 0.04 * glow, -d)) * glow;
     c = mix(c, vec3(0.95, 0.76, 0.49), rim);
@@ -58,7 +69,12 @@ export class Field {
         this.focused = null;
         this.highlightedEcho = null;
         this.eraScrub = null;
-        this.dwellBreath = false;
+        this.drift = false;  // the field is playing itself: works stand large, one at a time, and dissolve
+        this.still = false;  // reduced motion: no push-in
+        this.solo = false;   // a drift work is on show and the rest of the field has stepped back
+        this.calm = 0;
+        this.push = 1;
+        this.morph = null;
         this.travel = null;
         this.clock = new THREE.Clock();
         this.byId = new Map();
@@ -87,7 +103,7 @@ export class Field {
         this.controls.minDistance = 3;
         this.controls.maxDistance = 900; // a wide field on a portrait phone needs to sit far back
 
-        this.scene.add(this.makeDust());
+        this.scene.add(this.dust = this.makeDust());
         this.threads = new THREE.Group();
         this.scene.add(this.threads);
         this.trail = new THREE.Group();
@@ -161,12 +177,14 @@ export class Field {
     buildWorks() {
         const geo = new THREE.PlaneGeometry(1, 1);
         this.works = this.corpus.works.map((data, i) => {
-            const a = Math.min(2.6, Math.max(0.38, data.aspect || 1));
-            const w = BASE_SIZE * Math.sqrt(a), h = BASE_SIZE / Math.sqrt(a);
+            const a = data.aspect || 1, edge = BASE_SIZE * Math.sqrt(Math.max(a, 1 / a));
+            const fit = Math.min(1, MAX_EDGE / edge);
+            const w = BASE_SIZE * Math.sqrt(a) * fit, h = BASE_SIZE / Math.sqrt(a) * fit;
             const material = new THREE.ShaderMaterial({
                 uniforms: {
                     map: { value: null }, hasMap: { value: 0 }, dim: { value: 0 }, glow: { value: 0 },
-                    reveal: { value: 0 }, size: { value: new THREE.Vector2(w, h) }
+                    reveal: { value: 0 }, size: { value: new THREE.Vector2(w, h) },
+                    mapB: { value: null }, blend: { value: 0 }, aspects: { value: new THREE.Vector2(a, 1) }
                 },
                 vertexShader: workVertex, fragmentShader: workFragment, transparent: true
             });
@@ -274,12 +292,12 @@ export class Field {
 
     loadedCount() { return this.works.filter((w) => w.thumb).length; }
 
+    /** The large image; resolves when it's on the GPU, or has failed and the thumbnail has to do. */
     loadFull(w) {
-        if (w.full || w.fullLoading) return;
-        w.fullLoading = true;
-        new THREE.TextureLoader().load(`art/${w.data.id}.webp`, (tex) => {
+        return (w.fullLoading ||= new Promise((resolve) => new THREE.TextureLoader().load(`art/${w.data.id}.webp`, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+            this.renderer.initTexture(tex); // upload now, not on the first frame of a flight or dissolve
             w.full = tex;
             w.mesh.material.uniforms.map.value = tex;
             w.mesh.material.uniforms.hasMap.value = 1;
@@ -290,11 +308,12 @@ export class Field {
                 const [old] = this.fullLoaded.splice(i, 1);
                 old.full.dispose();
                 old.full = null;
-                old.fullLoading = false;
+                old.fullLoading = null;
                 old.mesh.material.uniforms.map.value = old.thumb ?? null;
                 old.mesh.material.uniforms.hasMap.value = old.thumb ? 1 : 0;
             }
-        });
+            resolve();
+        }, undefined, () => resolve())));
     }
 
     /** The opening: works rise out of the dark, centre first, while the camera settles. */
@@ -443,11 +462,65 @@ export class Field {
         return h / (portrait ? 0.56 : 0.5) / 2 / Math.tan(fov / 2);
     }
 
+    /** Camera position, relative to a work, that stands it large on screen in drift: beside its caption, or above it on a tall screen. */
+    stageOffset(w) {
+        const { aspect } = this.camera;
+        const box = this.width < 480 && aspect > 1 ? { x: 0.04, y: 0.04, w: 0.92, h: 0.92 } // the System Settings thumbnail has no caption
+            : aspect > 1 ? { x: 0.315, y: 0.05, w: 0.655, h: 0.82 } : { x: 0.05, y: 0.09, w: 0.9, h: 0.5 };
+        const view = Math.max(w.h / box.h, w.w / (box.w * aspect)); // world height the camera must see
+        return new THREE.Vector3(
+            (0.5 - box.x - box.w / 2) * view * aspect,
+            (box.y + box.h / 2 - 0.5) * view,
+            view / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2)
+        );
+    }
+
+    /** Stand in front of the drift work, a little closer as `push` falls from 1. */
+    stand(w) {
+        this.camera.position.copy(w.home).addScaledVector(this.stageOffset(w), this.push);
+        this.controls.target.set(this.camera.position.x, this.camera.position.y, w.home.z);
+        this.camera.lookAt(this.controls.target);
+    }
+
+    /**
+     * Drift's echo: the next work comes up through this one, in the same place, while the frame takes its shape.
+     * Then it quietly takes over: the camera cuts to the real one, which looks identical because everything else is hidden.
+     */
+    dissolveTo(w, { seconds = 3.6, onProgress, onDone } = {}) {
+        const from = this.focused, u = from.mesh.material.uniforms;
+        const a = this.stageOffset(from), k = a.z / this.stageOffset(w).z; // how much bigger w must be drawn, seen from here
+        this.loadFull(w);
+        u.mapB.value = w.full ?? w.thumb ?? null;
+        u.aspects.value.y = w.w / w.h;
+        this.setHover(null);
+        this.morph = { w: w.w * k, h: w.h * k, unit: k, e: 0, k: 0 };
+        this.onTravelProgress = (e, p) => { if (this.morph) Object.assign(this.morph, { e, k: p }); onProgress?.(e, p); };
+        const pos = from.home.clone().add(a);
+        this.flyCamera(pos, new THREE.Vector3(pos.x, pos.y, from.home.z), seconds, () => {
+            this.morph = null;
+            u.blend.value = 0;
+            u.mapB.value = null;
+            u.size.value.set(from.w, from.h);
+            from.reveal = 0;
+            Object.assign(w, { reveal: 1, dim: 0, glow: from.glow, scale: 1 });
+            w.cur.copy(w.home);
+            this.focused = w;
+            this.push = 1;
+            const before = this.camera.position.clone();
+            this.stand(w);
+            this.dust.position.add(this.camera.position).sub(before); // the dust comes along, so the cut can't be seen
+            this.addTrail(from, w);
+            this.on.focus?.(w);
+            onDone?.();
+        });
+    }
+
     /** Fly to a work. With reduced motion, a short cross-cut instead of the arc. */
     travelTo(w, { seconds, onProgress, onDone } = {}) {
         const from = this.focused;
         this.loadFull(w);
-        const pos = new THREE.Vector3(w.home.x, w.home.y - w.h * 0.12, w.home.z + this.focusDistance(w));
+        this.push = 1;
+        const pos = this.drift ? w.home.clone().add(this.stageOffset(w)) : new THREE.Vector3(w.home.x, w.home.y - w.h * 0.12, w.home.z + this.focusDistance(w));
         const dist = this.camera.position.distanceTo(pos);
         const gap = from ? Math.abs(this.timeT(from.data.year) - this.timeT(w.data.year)) : 0; // 0..1 of all time
         // Echoes share an island, so the drama comes from time: a bigger gap is a longer, higher flight.
@@ -457,7 +530,7 @@ export class Field {
         this.onTravelProgress = onProgress;
         this.flyCamera(pos, new THREE.Vector3(pos.x, pos.y, w.home.z), dur, () => {
             if (from && from !== w) this.addTrail(from, w);
-            this.drawThreads(w);
+            if (!this.drift) this.drawThreads(w);
             onDone?.();
         }, THREE.MathUtils.clamp(dist * 0.35 + gap * 90, 4, 75));
         this.drawThreads(null);
@@ -512,14 +585,30 @@ export class Field {
 
     /** The screen flipped between portrait and landscape: re-lay the map and glide everything there. */
     relayout() {
+        this.land(); // finish any flight first, so whoever is waiting on it carries on
         this.computeLayouts();
         const now = this.clock.elapsedTime;
         for (const w of this.works) {
             w.home.copy(this.mode === 'time' ? w.timePos : w.simPos);
             if (w.releaseAt !== Infinity) w.releaseAt = now; // not yet assembled: assemble() places them
         }
-        if (this.focused) this.travelTo(this.focused, { seconds: 1.2 });
+        if (this.focused && this.drift) this.focused.cur.copy(this.focused.home); // the only work showing: stay in front of it
+        else if (this.focused) this.travelTo(this.focused, { seconds: 1.2 });
         else if (!this.travel) { const pos = this.frameFor(this.mode); this.flyCamera(pos, new THREE.Vector3(pos.x, pos.y, 0), 1.2); }
+    }
+
+    /** End the flight in progress where it was going. */
+    land() {
+        const tr = this.travel;
+        if (!tr) return;
+        this.onTravelProgress?.(1, 1);
+        this.travel = null;
+        this.onTravelProgress = null;
+        this.camera.position.copy(tr.to);
+        this.controls.target.copy(tr.toT);
+        this.controls.enabled = true;
+        this.controls.update();
+        tr.onDone?.();
     }
 
     frame() {
@@ -536,24 +625,22 @@ export class Field {
             this.camera.position.z += Math.sin(Math.PI * k) * tr.arc;
             this.controls.target.lerpVectors(tr.fromT, tr.toT, e);
             this.camera.lookAt(this.controls.target);
-            this.onTravelProgress?.(e, k);
-            if (k >= 1) {
-                this.travel = null;
-                this.onTravelProgress = null;
-                this.controls.enabled = true;
-                this.controls.update();
-                tr.onDone?.();
-            }
+            if (k >= 1) this.land();
+            else this.onTravelProgress?.(e, k);
+        } else if (this.drift && this.focused) {
+            if (!this.still) this.push = Math.max(0.95, this.push - dt * 0.005); // a slow push-in; the next dissolve eases it back
+            this.stand(this.focused);
         } else {
-            // Subtle slow push-in while dwelling on a focused mark in ambient/screensaver mode.
-            if (this.dwellBreath && this.focused) {
-                const minZ = this.focused.home.z + this.focusDistance(this.focused) * 0.93;
-                if (this.camera.position.z > minZ) this.camera.position.z -= dt * this.focusDistance(this.focused) * 0.008;
-            }
             this.controls.update();
         }
 
-        if (this.pointerDirty && !this.travel) {
+        // In drift, once a flight nears its work, everything else steps back and stops bobbing.
+        const tr = this.travel;
+        const solo = this.solo = !!(this.drift && this.focused && (this.morph || !tr || (t - tr.t0) / tr.dur > 0.55));
+        this.calm = damp(this.calm, solo ? 1 : 0, 3, dt);
+        if (!solo) this.dust.position.multiplyScalar(Math.exp(-0.5 * dt));
+
+        if (this.pointerDirty && !this.travel && !solo) {
             this.pointerDirty = false;
             this.setHover(this.pick());
         }
@@ -575,19 +662,25 @@ export class Field {
                 w.cur.x = damp(w.cur.x, w.home.x, 3.2, dt);
                 w.cur.y = damp(w.cur.y, w.home.y, 3.2, dt);
                 w.cur.z = damp(w.cur.z, w.home.z + lift, 3.2, dt);
-                w.reveal = damp(w.reveal, 1, 1.6, dt);
+                w.reveal = damp(w.reveal, solo && !isFocus ? 0 : 1, solo ? 3 : 1.6, dt);
             }
             w.scale = damp(w.scale, targetScale, 7, dt);
             const targetDim = scrubbing ? (inScrub ? 0 : 1) : (lit && !isHover && !isFocus && !echoSet.has(w) ? 1 : 0);
             w.dim = damp(w.dim, targetDim, 6, dt);
-            w.glow = damp(w.glow, isHover || isFocus || isHiEcho ? 1 : inScrub ? 0.7 : echoSet.has(w) ? 0.55 : 0, 8, dt);
-            w.mesh.position.set(w.cur.x, w.cur.y, w.cur.z + Math.sin(t * 0.5 + w.phase) * 0.12);
+            w.glow = damp(w.glow, solo ? 0 : isHover || isFocus || isHiEcho ? 1 : inScrub ? 0.7 : echoSet.has(w) ? 0.55 : 0, 8, dt);
+            w.mesh.position.set(w.cur.x, w.cur.y, w.cur.z + Math.sin(t * 0.5 + w.phase) * 0.12 * (1 - this.calm));
             w.mesh.scale.set(w.w * w.scale, w.h * w.scale, 1);
             w.mesh.renderOrder = isHover ? 2 : isFocus ? 1 : 0;
             const u = w.mesh.material.uniforms;
             u.dim.value = w.dim;
             u.glow.value = w.glow;
             u.reveal.value = w.reveal;
+            if (this.morph && isFocus) {
+                const { w: mw, h: mh, unit, e, k } = this.morph, mix = THREE.MathUtils.lerp;
+                w.mesh.scale.set(mix(w.w, mw, e), mix(w.h, mh, e), 1);
+                u.size.value.set(w.mesh.scale.x, w.mesh.scale.y).divideScalar(mix(1, unit, e)); // corners keep the size they'll land with
+                u.blend.value = k;
+            }
         }
 
         this.laneMaterial.opacity = damp(this.laneMaterial.opacity, timeMode ? 0.07 : 0, 3, dt);
@@ -595,6 +688,7 @@ export class Field {
         // Your trail follows the works when the layout changes.
         for (const line of this.trail.children) {
             const { a, b } = line.userData;
+            line.material.opacity = 0.22 * (1 - this.calm);
             const arr = line.geometry.attributes.instanceStart.data;
             arr.array.set([a.cur.x, a.cur.y, a.cur.z - 0.05, b.cur.x, b.cur.y, b.cur.z - 0.05]);
             arr.needsUpdate = true;

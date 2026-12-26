@@ -1,32 +1,40 @@
 # Launch assets
 
-## GitHub release v1.0.0
+## GitHub release v1.1.0
 
 ### Tag
-`v1.0.0` on `main`
+`v1.1.0` on `main`
 
 ### Title
-The Human Blueprint 1.0.0
+The Human Blueprint 1.1.0
 
 ### Asset
 `build/release/HumanBlueprint.saver.zip` from `scripts/release-saver.sh` (Developer ID signed, notarised, stapled; arm64 + x86_64)
 
 ### Notes
-327 open-access marks, artifacts and images — from Blombos Cave engraved ochre (c. 73,000 BCE) and Sulawesi hand stencils (c. 38,000 BCE) to living folk traditions, scientific drawings, street murals and neon signs — on a map of 14 universal marks people keep making. The screensaver drifts across it, leaping forward through time from each mark to its echoes in other eras.
+The art is about three times larger, each work dissolves into the next, and the whole collection now comes round: 327 marks people have made, from engraved ochre at Blombos Cave (c. 73,000 BCE) to today's street murals.
 
-**Install:** download `HumanBlueprint.saver.zip` below, unzip, double-click `HumanBlueprint.saver`, then pick it in System Settings → Screen Saver. Full steps are in the [README](https://github.com/matthewworner/Human-Blueprint#screensaver-for-mac).
+![A Tang dynasty horse fills the screen beside its year, its caption and the earlier horses it came from](https://raw.githubusercontent.com/matthewworner/Human-Blueprint/v1.1.0/Docs/screenshots/screensaver.jpg)
 
-macOS 13 Ventura or later · Apple silicon and Intel · signed and notarised by Apple · works offline
+**Install:** download `HumanBlueprint.saver.zip` below, unzip, double-click `HumanBlueprint.saver`, then pick it in System Settings → Screen Saver. Full steps are in the [README](https://github.com/matthewworner/Human-Blueprint#readme).
 
-### What's in it
-- **14 universal marks:** hands, spirals, eyes, faces, figures, mother and child, horses, birds, serpents, fish, trees, waves, writing, and suns & circles — up to 24 each.
-- **Real echoes:** every thread joins two marks of the same kind from different eras, ranked by how alike they look. Every pick was checked by eye; the 208 the image model got wrong are listed with reasons in the repo.
-- **Global & beyond fine art:** rock art from South Africa, Indonesia, India, Algeria, Peru and Europe; living traditions (Māori whakairo, Marshall Islands wave stick charts, Ghanaian Adinkra, Tamil Nadu Kolam, Mehndi, Koinobori, Moroccan Zellige); scientific and space marks (Darwin's 1837 tree sketch, Pioneer & Voyager plaques, Arecibo, oscilloscope sine wave); public signage (ISO tsunami warning, Braille) and contemporary street murals through 2023 — sourced from Wikimedia Commons (PD/CC0/CC-BY/CC-BY-SA), Wellcome Collection (UK), and open-access museum collections.
-- **Drift, one mark at a time:** it names the mark, shows its oldest example, then leaps forward through time from echo to echo, with the caption, the echo strip and the year rolling past, until it reaches the most recent. Then it moves on to the next mark; every third one ends on the unfolded timeline.
-- **Options:** ambient sound (off by default) and the opening title (on by default).
-- Everything is inside the screensaver; it never goes online.
+**Updating from 1.0.0:** do the same and choose **Replace**. If the old one keeps playing, run `killall legacyScreenSaver` in Terminal, or log out and back in.
 
-The same piece runs in a browser, where you hover, click and leap yourself: see [Run it in a browser](https://github.com/matthewworner/Human-Blueprint#run-it-in-a-browser).
+macOS 13 Ventura or later · Apple silicon and Intel · 77 MB · signed and notarised by Apple · works offline
+
+### What's new
+- **Large art:** a typical work fills about 38% of the screen (it was 13%), with its year, caption and the chapter so far in a column beside it.
+- **Dissolves:** the next work comes up through the last in the same place, shadows and ink first, while the year rolls forward.
+- **All 327 works:** more than half never used to appear. Now they all come round in a little over an hour of watching, and it remembers what it has shown between runs.
+- **Sharper images:** up to 1600 px, from the same museums and archives. This is why the download has grown from 36 MB.
+
+### Fixed
+- Every work was checked again against its picture and its source record. Twenty that didn't belong to their mark were replaced, and guessed dates and cut-off place names were corrected.
+- Echoes never join two different marks any more.
+- Very tall and very wide works keep their true proportions.
+- Rotating the screen mid-flight no longer stalls the drift.
+
+The full list is in the [changelog](https://github.com/matthewworner/Human-Blueprint/blob/v1.1.0/CHANGELOG.md).
 
 ---
 

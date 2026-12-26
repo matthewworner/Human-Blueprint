@@ -598,7 +598,7 @@ function tidy(c) {
 function labelYear(c) {
     const bce = /^\D*(\d[\d,]*)(?:[–-]\d[\d,]*)? ?(?:BCE|B\.?C)/.exec(c.date), ce = /^\D*(\d{3,4})(?![\d,])/.exec(c.date);
     const y = bce ? -Number(bce[1].replace(/,/g, '')) : ce && !/B\.?C/.test(c.date) ? Number(ce[1]) : null;
-    if (y != null && y >= c.yearStart - 15 && y <= c.yearEnd) c.yearStart = y;
+    if (y != null && y >= c.yearStart - 15 && y <= c.yearEnd + 15) c.yearStart = y;
 }
 
 // ---------- Stage 2: thumbnails ----------
@@ -742,14 +742,37 @@ async function stageArt(chosen) {
     await Promise.all([pool(fast, 4, run), pool(slow, 1, run)]);
 }
 
+// Drift shows a work across about half a Retina screen. These are the same files as c.fullUrl, asked for larger.
+const ART_SIZE = 1600;
+const larger = (url) => url
+    .replace(/(artic\.edu\/.*\/full\/)843,/, (_, a) => `${a}1686,`)
+    .replace(/(wellcomecollection\.org\/.*\/full\/)1024,/, (_, a) => `${a}${ART_SIZE},`)
+    .replace(/_web\.jpg$/, '_print.jpg') // Cleveland
+    .replace('/1280px-', '/1920px-'); // Commons serves only standard widths
+
+// Drift shows a work large, so crop out a museum's ruler and colour chart, or acres of white around a tiny object.
+// [left, top, width, height] as fractions of the original.
+const CROPS = {
+    met_548379: [0.1, 0.04, 0.78, 0.66], // ruler and colour chart along the bottom
+    met_251992: [0.27, 0.2, 0.5, 0.5], // ruler
+    met_239588: [0.31, 0.295, 0.4, 0.4],
+    met_547227: [0.22, 0.21, 0.56, 0.56],
+    met_546345: [0.2, 0.2, 0.6, 0.6]
+};
+
 async function artFor(c) {
     const full = `${OUT_ART}/${c.key}.webp`;
     const thumb = `${OUT_ART}/thumb/${c.key}.webp`;
     if (!(await exists(full))) {
-        // The AIC image server refuses the larger size for some works; fall back to the 400px one.
-        const buf = await fetchBuffer(c.fullUrl).catch(() => fetchBuffer(c.thumbUrl)).catch(() => null);
-        if (!buf) throw new Error('no image at either size');
-        await sharp(buf).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toFile(full);
+        // Some works have no larger file, and AIC refuses a few outright: step down until one arrives.
+        let buf = await fetchBuffer(larger(c.fullUrl)).catch(() => fetchBuffer(c.fullUrl)).catch(() => fetchBuffer(c.thumbUrl)).catch(() => null);
+        if (!buf) throw new Error('no image at any size');
+        if (CROPS[c.key]) {
+            const { data, info } = await sharp(buf).rotate().toBuffer({ resolveWithObject: true });
+            const [left, top, width, height] = CROPS[c.key].map((f, i) => Math.round(f * (i % 2 ? info.height : info.width)));
+            buf = await sharp(data).extract({ left, top, width, height }).toBuffer();
+        }
+        await sharp(buf).rotate().resize(ART_SIZE, ART_SIZE, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toFile(full);
     }
     if (!(await exists(thumb))) {
         await sharp(full).resize(320, 320, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 74 }).toFile(thumb);

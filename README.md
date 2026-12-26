@@ -8,7 +8,7 @@
 
 ### [⬇ Download for Mac (HumanBlueprint.saver.zip)](https://github.com/matthewworner/Human-Blueprint/releases/latest/download/HumanBlueprint.saver.zip)
 
-macOS 13 Ventura or later · 36 MB · signed and notarised by Apple · works offline
+macOS 13 Ventura or later · 77 MB · signed and notarised by Apple · works offline
 
 1. **Unzip it.** Double-click the downloaded zip (Safari unzips it for you). You get
    `HumanBlueprint.saver`.
@@ -16,14 +16,14 @@ macOS 13 Ventura or later · 36 MB · signed and notarised by Apple · works off
 3. **Pick it.** System Settings opens on Screen Saver. Scroll down to **Other**, click
    **The Human Blueprint**, then **Preview** to watch it straight away.
 
-It drifts on its own, one mark at a time. It names the mark, shows its oldest work, then leaps
-forward through time from echo to echo, with the caption, the echo strip and the year rolling past,
-until it reaches the most recent. Then it pulls back to the map and moves on to the next mark; every
-mark gets a turn before any repeats, and every third one ends on the unfolded timeline. **Options**
-turns on the ambient sound or skips the opening title. Everything it shows is inside it; it
-never goes online.
+It drifts on its own, one mark at a time. It names the mark, flies in to an early work, then each
+later work dissolves up through the last in the same place, large on the screen, while the year rolls
+forward beside it. After six it pulls back to the map and moves on to the next mark; every mark gets a
+turn before any repeats, and every third one ends on the unfolded timeline. It remembers what it has
+shown, so all 327 works come round, in a little over an hour of watching. **Options** turns on
+the ambient sound or skips the opening title. Everything it shows is inside it; it never goes online.
 
-![The screensaver in focus on a mark, with threads to its echoes and the time ruler below](Docs/screenshots/screensaver.jpg)
+![The screensaver in a Horses chapter: a Tang dynasty horse fills the screen beside its year, its caption and the earlier horses it came from](Docs/screenshots/screensaver.jpg)
 
 <details>
 <summary><b>Updating, removing, or it doesn't show up</b></summary>
@@ -95,9 +95,10 @@ exactly as the screensaver runs.
 index.html                 page, HUD and styles
 src/field.js               Three.js field: map ↔ timeline layouts, hover, threads, camera flights
 src/main.js                boot, intro, caption, echo strip, time ruler, drift and screensaver modes
+src/chapters.js            which works a drift chapter shows, so the whole collection comes round
 src/sound.js               Web Audio drone, hover tones, leap sweep
 public/corpus.json         327 marks: metadata, licence, credit, motif, echoes, motif map
-public/art/                self-hosted WebP (1024 px full, 320 px thumbs)
+public/art/                self-hosted WebP (up to 1600 px full, 320 px thumbs)
 public/fonts/              Instrument Serif (SIL OFL), self-hosted so the screensaver needs no network
 scripts/build-corpus.mjs   builds the corpus from open-access APIs + local CLIP (cached in .cache/)
 scripts/corpus-exclude.txt works removed after visual review, with reasons

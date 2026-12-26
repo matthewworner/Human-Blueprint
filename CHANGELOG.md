@@ -4,7 +4,18 @@ All notable changes to The Human Blueprint will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased]
+## [1.1.0] — Large art, dissolves and the whole collection, 2026-12-27
+
+### Changed
+- **Drift shows the art large.** A work now fills about 38% of the screen (it was 13%), up to 54% for a wide one, with its year, caption and the chapter so far in a column beside it, so nothing overlaps. On a tall screen the text sits underneath. Text grows with the display.
+- **Echoes dissolve.** Instead of flying across the map, the next work comes up through the last in the same place, shadows and ink first, while the frame takes its shape and the year rolls on. The strip shows the chapter so far for comparison.
+- **The whole collection comes round.** Drift used to pick the evenly spaced dates every time, so more than half the works never appeared. Each chapter now takes one work from each sixth of the mark's history, from those not shown yet, preferring an echo of the one before, and remembers what it has shown between launches. All 327 appear within four chapters of each mark. `npm test` checks this.
+- **Sharper images:** up to 1600 px (was 1024), from the same museum files. The download grows from 36 MB to about 77 MB.
+
+### Fixed
+- Nine very tall or very wide works (scrolls, standing figures) were squashed to fit their tiles; they now keep their true proportions.
+- Rotating the screen in the middle of a flight could leave drift waiting forever.
+- A museum ruler and colour chart are cropped out of two photos, and three tiny objects are framed closer. An Egyptian hand's year now matches its label (1347 BCE, was 1353).
 
 ### Fixed (data review, 2026-12-26)
 - **Works that weren't their mark:** a lion coin, a bull, camels, the Chauvet *lion* panel and a street mural with no horse in it were filed under Horses; a postcard of stalactites was captioned "Pech Merle cave painting"; a herb was under Trees, plain cups under Spirals, Eyes and Suns. Replaced, among others, with Chauvet's horses (museum replica), Pech Merle's hand stencil, the Met's eye idols (c. 3700–3500 BCE) and the Kelpies. Still 327 works.

@@ -18,7 +18,7 @@
 3. 3,651 candidates scored locally with CLIP (`@xenova/transformers`, ViT-B/32) using universal non-museum prompts across **14 motifs** (added **Suns & circles**).
 4. Picks up to **24 per motif**, round-robin across **12 eras** (pre-10,000 BCE through 2020+).
 5. **Visual review on contact sheets:** 208 exclusions with reasons in `scripts/corpus-exclude.txt`.
-6. Precomputes each mark's **echoes**: **100% same motif; median gap 1,295 years.** Images are self-hosted WebP (320 px thumbs, 1024 px full; 35 MB in total).
+6. Precomputes each mark's **echoes**: **100% same motif; median gap 1,295 years.** Images are self-hosted WebP (320 px thumbs, up to 1600 px full; 75 MB in total).
 
 **Experience — `src/field.js`, `src/main.js`, `src/sound.js`:**
 
@@ -28,7 +28,7 @@
 - **Click:** steps close, loads the full-resolution image, shows the echo strip and a source link.
 - **Leap** (click again, Space, or an echo): the camera dives across time while a year counter rolls.
 - **Unfold time (T):** 14 lanes on a log-time axis, reaching from 70,000 BCE to 2020+.
-- **Drift (D, after 45 s idle, or `?ambient=1`):** the field plays itself in **chapters**, one mark at a time. Each chapter names the mark (e.g. "Hands · 38,000 BCE → 2019"), lights its oldest example, flies there, then leaps forward in time about five times, along an echo whenever one lands near an even step towards the newest mark, so the year only ever rolls forward. All 14 marks in shuffled order before any repeats; every third chapter ends by unfolding time with the mark's oldest mark lit.
+- **Drift (D, after 45 s idle, or `?ambient=1`):** the field plays itself in **chapters**, one mark at a time. Each chapter names the mark and its span, lights an early work on the map, flies in, then dissolves through five later ones in the same place, large on the screen, with the year rolling beside them. `src/chapters.js` deals the works so the year never runs backwards and all 327 come round. All 14 marks in shuffled order before any repeats; every third chapter ends on the unfolded timeline. Any deliberate input ends it and steps back to the normal view.
 - **Sound (M):** off by default.
 - **Phones:** islands stack vertically, two taps to travel, and **rotating re-lays out the map** (new).
 
@@ -63,14 +63,14 @@
 ## Known limits
 
 - **Three motifs sit below 24:** faces (22), eyes (21) and waves (20), after visual pruning kept quality over padding.
-- **Drift only ever visits about 150 of the 327 works:** it keeps choosing the evenly spaced dates. Next to fix.
-- **`v1.0.0` still ships the old data.** The 2026-12-26 corrections reach the screensaver with the next release.
+- **`v1.0.0` still ships the old data and the old drift.** `v1.1.0` is built and tested but not released.
 - **Deep-time rock-art dates are approximate site datings,** not individual pigment radiocarbon dates.
 - **The Met's API blocks bursts** (Imperva). The builder waits it out and caches everything, so a cold rebuild is slow (hours) but incremental runs take ~15 seconds.
 - **Release live:** `v1.0.0` is published on GitHub (`https://github.com/matthewworner/Human-Blueprint/releases/tag/v1.0.0`) with the notarised `HumanBlueprint.saver.zip` (matching local sha256) and live README download link verified.
 
 ## Next decision
 
+0. **Release `v1.1.0`:** the version is bumped and the build tested in the Swift host on 2026-12-26. On the creator's word: commit, `scripts/release-saver.sh`, `gh release create v1.1.0`, then upload `build/site/`.
 1. **Share & launch:** `v1.0.0` is live and the README download link works (`releases/latest/download/HumanBlueprint.saver.zip`). Upload `Docs/screenshots/social-card.png` as GitHub's Social preview if desired, and post to X / Hacker News when ready.
 2. **Future versions (`v1.0.1` / `v1.1.0`):** bump `MARKETING_VERSION` + `CURRENT_PROJECT_VERSION` in `screensaver/project.yml`, update `CHANGELOG.md`, run `scripts/release-saver.sh`, and create a new GitHub release via `gh release create`.
 
